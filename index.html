@@ -49,7 +49,8 @@ button{font:inherit;cursor:pointer}
 .filters input,.filters select{margin-top:0;background:var(--card)}
 .print-head{display:none}
 .trend-wrap{width:100%;overflow-x:auto}.trend-svg{width:100%;min-width:320px;height:auto;display:block}
-#schoolMap{height:360px;border-radius:10px;z-index:1}.alert-list{margin:0;padding-right:20px}.alert-list li{margin:5px 0}
+#schoolMap{height:360px;border-radius:10px;z-index:1}
+#pickMap{height:340px;border-radius:10px;z-index:1;border:1px solid var(--bd)}.loc-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.loc-tools input[type=text]{flex:1;min-width:180px;margin-top:0;width:auto}.loc-box{display:grid;gap:10px}.alert-list{margin:0;padding-right:20px}.alert-list li{margin:5px 0}
 .report-actions{display:flex;gap:8px;flex-wrap:wrap}.benchmark{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 
 @media print{
@@ -605,6 +606,64 @@ function schoolReport(reps){
     '</div></div><div id="schoolBenchmark"></div>'+detail(mySchool,reps);
 }
 
+
+function initLocationPicker(locked){
+  var el=document.getElementById('pickMap');
+  if(!el)return;
+  if(typeof L==='undefined'){window.addEventListener('load',function(){initLocationPicker(locked)},{once:true});return;}
+  var latI=document.getElementById('lat'),lngI=document.getElementById('lng'),status=document.getElementById('locateStatus');
+  function valid(a,b){return a!==''&&b!==''&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a))<=90&&Math.abs(Number(b))<=180}
+  var has=valid(latI.value,lngI.value);
+  var start=has?[Number(latI.value),Number(lngI.value)]:[26.8,30.8];
+  var map=L.map(el).setView(start,has?16:6);
+  var street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'});
+  L.control.layers({'خريطة':street,'قمر صناعي':sat}).addTo(map);
+  var marker=null;
+  function put(lat,lng,zoom,writeInputs){
+    if(!marker){
+      marker=L.marker([lat,lng],{draggable:!locked}).addTo(map);
+      marker.on('dragend',function(){var p=marker.getLatLng();put(p.lat,p.lng,null,true)});
+    }else marker.setLatLng([lat,lng]);
+    if(writeInputs){latI.value=lat.toFixed(6);lngI.value=lng.toFixed(6)}
+    if(zoom)map.setView([lat,lng],zoom);
+    status.textContent='تم تحديد الموقع: '+Number(lat).toFixed(6)+' , '+Number(lng).toFixed(6)+(locked?'':' — يمكنك تعديله بسحب الدبوس.');
+  }
+  if(has)put(start[0],start[1],null,false);
+  setTimeout(function(){map.invalidateSize()},200);
+  if(locked)return;
+  map.on('click',function(e){put(e.latlng.lat,e.latlng.lng,null,true)});
+  function fromInputs(){
+    if(!valid(latI.value,lngI.value))return;
+    var a=Number(latI.value),b=Number(lngI.value);
+    put(a,b,null,false);map.panTo([a,b]);
+  }
+  latI.addEventListener('input',fromInputs);lngI.addEventListener('input',fromInputs);
+  document.getElementById('locateBtn').onclick=function(){
+    if(!navigator.geolocation){status.textContent='المتصفح لا يدعم تحديد الموقع؛ اختر الموقع من الخريطة.';return;}
+    status.textContent='جارٍ تحديد موقعك...';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      put(pos.coords.latitude,pos.coords.longitude,17,true);
+      status.textContent+=' (دقة تقريبية '+Math.round(pos.coords.accuracy)+' متر). لو مش في المدرسة، حرّك الدبوس لمكانها.';
+    },function(){status.textContent='لم نتمكن من تحديد موقعك. اسمح بإذن الموقع أو اختر مكان المدرسة من الخريطة.';},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+  };
+  var searchInput=document.getElementById('placeSearch'),searching=false;
+  async function search(){
+    var q=searchInput.value.trim();
+    if(!q||searching)return;
+    searching=true;status.textContent='جارٍ البحث...';
+    try{
+      var res=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ar&q='+encodeURIComponent(q));
+      var j=await res.json();
+      if(j&&j.length){map.setView([Number(j[0].lat),Number(j[0].lon)],15);status.textContent='تم الوصول للمنطقة. اضغط على الخريطة لتحديد مكان المدرسة بدقة.'}
+      else status.textContent='لم نجد هذا المكان. جرّب اسمًا آخر أو حرّك الخريطة يدويًا.';
+    }catch(err){status.textContent='تعذر البحث الآن. حرّك الخريطة يدويًا.'}
+    searching=false;
+  }
+  document.getElementById('placeSearchBtn').onclick=search;
+  searchInput.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();search()}});
+}
+
 function schoolView(){
   var reps=sortReps(mySchool.reports);
   var l=reps.length?Object.assign({stu:'',tea:'',dev:'',tr:'',net:3,ac:'',sup:3,ch:[],lat:'',lng:''},reps[reps.length-1].data):{stu:'',tea:'',dev:'',tr:'',net:3,ac:'',sup:3,ch:[],lat:'',lng:''};
@@ -617,9 +676,11 @@ function schoolView(){
   nf('stu','عدد الطلاب',l.stu)+nf('tea','عدد المعلمين',l.tea)+nf('dev','عدد الأجهزة الصالحة',l.dev)+nf('tr','نسبة المعلمين المدربين رقميًا (%)',l.tr,100)+
   '<label>جودة الإنترنت<small>1 ضعيف ... 5 ممتاز</small>'+op('net',l.net)+'</label>'+nf('ac','نسبة الطلاب القادرين على استخدام الأجهزة (%)',l.ac,100)+
   '<label>مستوى الدعم الفني<small>1 لا يوجد ... 5 ممتاز</small>'+op('sup',l.sup)+'</label>'+
-   '<label>خط العرض <small>مطلوب — مثال: 30.0444</small><input type="number" step="any" min="-90" max="90" id="lat" required value="'+esc(l.lat||'')+'"></label>'+
-   '<label>خط الطول <small>مطلوب — مثال: 31.2357</small><input type="number" step="any" min="-180" max="180" id="lng" required value="'+esc(l.lng||'')+'"></label>'+
-   '<div class="full no-print"'+(locked?' hidden':'')+'><button class="btn s" type="button" id="locateBtn">تحديد موقعي تلقائيًا</button> <span class="muted" id="locateStatus">يمكنك إدخال الإحداثيات يدويًا أو السماح للمتصفح بتحديدها.</span></div>'+
+   '<div class="full loc-box"><label>موقع المدرسة على الخريطة <small>اضغط على الخريطة أو اسحب الدبوس لتحديد مكان المدرسة بدقة، أو استخدم التحديد التلقائي، أو ابحث عن اسم المنطقة.</small></label>'+
+   '<div class="loc-tools no-print"'+(locked?' hidden':'')+'><input type="text" id="placeSearch" placeholder="ابحث عن مكان (مثال: طنطا، الغربية)"><button class="btn s" type="button" id="placeSearchBtn">بحث</button><button class="btn s" type="button" id="locateBtn">📍 تحديد موقعي تلقائيًا</button></div>'+
+   '<div id="pickMap"></div><span class="muted" id="locateStatus">لم يتم تحديد موقع بعد.</span></div>'+
+   '<label>خط العرض <small>يتعبّأ تلقائيًا من الخريطة — مثال: 30.0444</small><input type="number" step="any" min="-90" max="90" id="lat" required value="'+esc(l.lat||'')+'"></label>'+
+   '<label>خط الطول <small>يتعبّأ تلقائيًا من الخريطة — مثال: 31.2357</small><input type="number" step="any" min="-180" max="180" id="lng" required value="'+esc(l.lng||'')+'"></label>'+
    '<div class="full"><label>التحديات الحالية</label><div class="checks">'+
   CH.map(function(t,i){return'<label><input type="checkbox" class="ch" value="'+i+'"'+((l.ch||[]).indexOf(i)>-1?' checked':'')+'> '+t+'</label>'}).join('')+'</div></div><div class="full">'+(locked?'<button class="btn" type="button" id="editData">تعديل البيانات</button>':'<button class="btn" type="submit" id="saveData">حفظ البيانات</button>'+(reps.length?' <button class="btn s" type="button" id="cancelEdit">إلغاء</button>':''))+'</div></form></div>';
   setMsg('',false);
@@ -628,17 +689,7 @@ function schoolView(){
   if(editData)editData.onclick=function(){editingData=true;schoolView()};
   var cancelEdit=document.getElementById('cancelEdit');
   if(cancelEdit)cancelEdit.onclick=function(){editingData=false;schoolView()};
-  var locateBtn=document.getElementById('locateBtn');
-  if(locateBtn)locateBtn.onclick=function(){
-    var status=document.getElementById('locateStatus');
-    if(!navigator.geolocation){status.textContent='المتصفح لا يدعم تحديد الموقع؛ أدخل الإحداثيات يدويًا.';return;}
-    status.textContent='جارٍ طلب إذن تحديد الموقع...';
-    navigator.geolocation.getCurrentPosition(function(pos){
-      document.getElementById('lat').value=pos.coords.latitude.toFixed(6);
-      document.getElementById('lng').value=pos.coords.longitude.toFixed(6);
-      status.textContent='تم تحديد الموقع. راجع الإحداثيات قبل الحفظ.';
-    },function(){status.textContent='لم نتمكن من تحديد الموقع. اسمح بإذن الموقع أو أدخل الإحداثيات يدويًا.';},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
-  };
+  initLocationPicker(locked);
   var saving=false;
   document.getElementById('sf').onsubmit=async function(e){
     e.preventDefault();
