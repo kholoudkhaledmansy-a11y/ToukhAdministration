@@ -152,26 +152,44 @@ var DOM='@pulse-schools.com';
 var GMAPS_KEY='AIzaSyApA2QIAWpfw6C1PeflHbgmCuGNA0QfNRU';
 // أي طلب يتأخر أكتر من 15 ثانية يتلغي بدل ما الصفحة تفضل معلقة
 function fetchT(u,o){var c=new AbortController(),t=setTimeout(function(){c.abort()},15000);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(function(){clearTimeout(t)})}
-// الجلسة مشتركة بين تبويبات الموقع المفتوحة، وتنتهي لما كل التبويبات تتقفل:
-// كل تبويب يكتب نبضة في localStorage. لو فتحنا تبويب جديد ومفيش أي تبويب تاني حي، نمسح الجلسة القديمة.
+// الجلسة مشتركة بين تبويبات الموقع، وتنتهي فورًا عند قفل آخر تبويب:
+// عند قفل آخر تبويب ننقل الجلسة من localStorage إلى sessionStorage (تموت مع التبويب)،
+// وعند تحديث الصفحة في نفس التبويب نرجّعها. النبضات تغطي حالات انطفاء الجهاز المفاجئ.
 (function(){
-  var PFX='nabd_alive:',tabId=Math.random().toString(36).slice(2),now=Date.now();
-  try{
-    var otherAlive=false;
+  var PFX='nabd_alive:',tabId=Math.random().toString(36).slice(2),AUTH=/^sb-.*-auth-token/;
+  function authKeys(){return Object.keys(localStorage).filter(function(k){return AUTH.test(k)})}
+  function othersAlive(){
+    var alive=false,now=Date.now();
     Object.keys(localStorage).forEach(function(k){
-      if(k.indexOf(PFX)!==0)return;
-      var t=Number(localStorage.getItem(k));
-      if(now-t<6000)otherAlive=true;else localStorage.removeItem(k);
+      if(k.indexOf(PFX)!==0||k===PFX+tabId)return;
+      if(now-Number(localStorage.getItem(k))<3000)alive=true;else localStorage.removeItem(k);
     });
-    var sameTab=sessionStorage.getItem('nabd_tab')==='1'; // تحديث الصفحة في نفس التبويب
-    if(!otherAlive&&!sameTab){
-      Object.keys(localStorage).forEach(function(k){if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)});
-    }
+    return alive;
+  }
+  function restore(){
+    try{
+      var st=JSON.parse(sessionStorage.getItem('nabd_stash')||'null');
+      if(st)Object.keys(st).forEach(function(k){localStorage.setItem(k,st[k])});
+      sessionStorage.removeItem('nabd_stash');
+    }catch(e){}
+  }
+  try{
+    var sameTab=sessionStorage.getItem('nabd_tab')==='1';
+    if(sameTab)restore();
+    else if(!othersAlive())authKeys().forEach(function(k){localStorage.removeItem(k)});
     sessionStorage.setItem('nabd_tab','1');
     var beat=function(){try{localStorage.setItem(PFX+tabId,String(Date.now()))}catch(e){}};
-    beat();setInterval(beat,2000);
-    window.addEventListener('pagehide',function(){try{localStorage.removeItem(PFX+tabId)}catch(e){}});
-    window.addEventListener('pageshow',beat);
+    beat();setInterval(beat,1000);
+    window.addEventListener('pagehide',function(){
+      try{
+        localStorage.removeItem(PFX+tabId);
+        if(othersAlive())return;
+        var st={};
+        authKeys().forEach(function(k){st[k]=localStorage.getItem(k);localStorage.removeItem(k)});
+        sessionStorage.setItem('nabd_stash',JSON.stringify(st));
+      }catch(e){}
+    });
+    window.addEventListener('pageshow',function(e){if(e.persisted)location.reload();else beat()});
   }catch(e){}
 })();
 var sb=supabase.createClient(CFG.url,CFG.key,{global:{fetch:fetchT}});
