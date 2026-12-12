@@ -47,10 +47,12 @@ button{font:inherit;cursor:pointer}
 .row-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:12px}
 .filters{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:14px}@media(max-width:640px){.filters{grid-template-columns:1fr}}
 .filters input,.filters select{margin-top:0;background:var(--card)}
+.search-box{position:relative;display:flex}.search-box input{padding-left:44px}.search-ico{position:absolute;left:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:transparent;color:var(--mu);border-radius:8px;display:flex;align-items:center;justify-content:center}.search-ico:hover{background:var(--bg);color:var(--pr)}
+tr.row td b{color:var(--pr);text-decoration:underline;text-decoration-color:transparent}tr.row:hover td b{text-decoration-color:currentColor}
 .print-head{display:none}
 .trend-wrap{width:100%;overflow-x:auto}.trend-svg{width:100%;min-width:320px;height:auto;display:block}
 #schoolMap{height:360px;border-radius:10px;z-index:1}
-#pickMap{height:340px;border-radius:10px;z-index:1;border:1px solid var(--bd)}.loc-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.loc-tools input[type=text]{flex:1;min-width:180px;margin-top:0;width:auto}.loc-box{display:grid;gap:10px}.alert-list{margin:0;padding-right:20px}.alert-list li{margin:5px 0}
+#pickMap,#editPickMap{height:340px;border-radius:10px;z-index:1;border:1px solid var(--bd)}.loc-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.loc-tools input[type=text]{flex:1;min-width:180px;margin-top:0;width:auto}.loc-box{display:grid;gap:10px}.alert-list{margin:0;padding-right:20px}.alert-list li{margin:5px 0}
 .report-actions{display:flex;gap:8px;flex-wrap:wrap}.benchmark{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 
 @media print{
@@ -357,6 +359,9 @@ detail(selectedSchool,selectedSchool.reports)+
 (selectedSchool.last
 ?
 '<form id="schoolLocationForm" hidden style="grid-template-columns:1fr 1fr">'+
+'<div class="full loc-box"><label>حدّد الموقع على الخريطة <small>اضغط على الخريطة أو اسحب الدبوس، أو ابحث عن المنطقة، أو استخدم التحديد التلقائي.</small></label>'+
+'<div class="loc-tools"><input type="text" id="editPlaceSearch" placeholder="ابحث عن مكان"><button class="btn s" type="button" id="editPlaceSearchBtn">بحث</button><button class="btn s" type="button" id="editLocateBtn">📍 تحديد موقعي تلقائيًا</button></div>'+
+'<div id="editPickMap"></div><span class="muted" id="editLocateStatus">لم يتم تحديد موقع بعد.</span></div>'+
 '<label>خط العرض'+
 '<input type="number" step="any" min="-90" max="90" id="editLat" required value="'+esc(selectedData.lat==null?'':selectedData.lat)+'">'+
 '</label>'+
@@ -400,7 +405,7 @@ detail(selectedSchool,selectedSchool.reports)+
         h+='<div class="stats">'+'<div class="stat"><b>'+S.length+'</b>مدرسة</div>'+card('stDone',done.length,'سجّلت بياناتها')+card('stPulse',avg,'متوسط النبض',cls(avg)[1])+card('urgent',done.filter(function(s){return s.last.score<45}).length,'أولوية عاجلة','r')+'</div>';
       }
       h+='<div class="card no-print">'+
-      '<div class="filters no-print"><input type="text" id="srch" placeholder="ابحث باسم المدرسة..." value="'+esc(qSearch)+'">'+
+      '<div class="filters no-print"><div class="search-box"><input type="text" id="srch" placeholder="ابحث باسم المدرسة..." value="'+esc(qSearch)+'"><button type="button" id="srchBtn" class="search-ico" aria-label="بحث" title="بحث"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg></button></div>'+
       '<select id="flt"><option value="all"'+(qFilter=='all'?' selected':'')+'>كل الحالات</option><option value="done"'+(qFilter=='done'?' selected':'')+'>سجّلت بياناتها</option><option value="g"'+(qFilter=='g'?' selected':'')+'>جاهزة (70 فأكثر)</option><option value="y"'+(qFilter=='y'?' selected':'')+'>تحتاج دعم (45 - 69)</option><option value="r"'+(qFilter=='r'?' selected':'')+'>أولوية عاجلة (أقل من 45)</option><option value="none"'+(qFilter=='none'?' selected':'')+'>لم تسجل بعد</option></select></div>'+
       '</div>'+
       (tab=='ov'?'<div class="card" id="pulsePanel" hidden><h3>تفاصيل متوسط النبض: '+avg+'/100</h3>'+(av?'<p class="muted">متوسط كل محور في المدارس التي سجلت بياناتها</p>'+bars(rounded):'<p class="muted">لا توجد بيانات مسجلة بعد.</p>')+'</div>':'')+
@@ -472,7 +477,17 @@ detail(selectedSchool,selectedSchool.reports)+
     };
   });
   var srch=document.getElementById('srch');
-  if(srch)srch.oninput=function(){qSearch=srch.value;renderTable()};
+  function runSearch(){
+    qSearch=srch.value;renderTable();
+    var box=document.getElementById('allSchools');
+    if(box&&box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  var srchBtn=document.getElementById('srchBtn');
+  if(srch){
+    srch.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();runSearch()}});
+    srch.addEventListener('input',function(){if(srch.value.trim()===''&&qSearch!==''){qSearch='';renderTable()}});
+  }
+  if(srchBtn)srchBtn.onclick=runSearch;
   var flt=document.getElementById('flt');
   if(flt)flt.onchange=function(){qFilter=flt.value;renderTable()};
 
@@ -489,7 +504,14 @@ detail(selectedSchool,selectedSchool.reports)+
     if(!f)return;
     f.hidden=!f.hidden;
     b.setAttribute('aria-expanded',String(!f.hidden));
-    if(!f.hidden)f.querySelector('input').focus();
+    if(!f.hidden){
+      if(f.id==='schoolLocationForm'){
+        var pm=document.getElementById('editPickMap');
+        if(pm&&!pm._map)initLocationPicker(false,{map:'editPickMap',lat:'editLat',lng:'editLng',status:'editLocateStatus',locate:'editLocateBtn',search:'editPlaceSearch',searchBtn:'editPlaceSearchBtn'});
+        else if(pm&&pm._map)setTimeout(function(){pm._map.invalidateSize()},100);
+      }
+      f.querySelector('input').focus();
+    }
   }});
 
   async function saveSchool(body,button,okText){
@@ -607,11 +629,13 @@ function schoolReport(reps){
 }
 
 
-function initLocationPicker(locked){
-  var el=document.getElementById('pickMap');
+function initLocationPicker(locked,o){
+  o=o||{};
+  var I=function(k,d){return document.getElementById(o[k]||d)};
+  var el=I('map','pickMap');
   if(!el)return;
-  if(typeof L==='undefined'){window.addEventListener('load',function(){initLocationPicker(locked)},{once:true});return;}
-  var latI=document.getElementById('lat'),lngI=document.getElementById('lng'),status=document.getElementById('locateStatus');
+  if(typeof L==='undefined'){window.addEventListener('load',function(){initLocationPicker(locked,o)},{once:true});return;}
+  var latI=I('lat','lat'),lngI=I('lng','lng'),status=I('status','locateStatus');
   function valid(a,b){return a!==''&&b!==''&&Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a))<=90&&Math.abs(Number(b))<=180}
   var has=valid(latI.value,lngI.value);
   var start=has?[Number(latI.value),Number(lngI.value)]:[26.8,30.8];
@@ -629,8 +653,10 @@ function initLocationPicker(locked){
     if(zoom)map.setView([lat,lng],zoom);
     status.textContent='تم تحديد الموقع: '+Number(lat).toFixed(6)+' , '+Number(lng).toFixed(6)+(locked?'':' — يمكنك تعديله بسحب الدبوس.');
   }
+  el._map=map;
   if(has)put(start[0],start[1],null,false);
   setTimeout(function(){map.invalidateSize()},200);
+  el._map=map;
   if(locked)return;
   map.on('click',function(e){put(e.latlng.lat,e.latlng.lng,null,true)});
   function fromInputs(){
@@ -639,7 +665,7 @@ function initLocationPicker(locked){
     put(a,b,null,false);map.panTo([a,b]);
   }
   latI.addEventListener('input',fromInputs);lngI.addEventListener('input',fromInputs);
-  document.getElementById('locateBtn').onclick=function(){
+  I('locate','locateBtn').onclick=function(){
     if(!navigator.geolocation){status.textContent='المتصفح لا يدعم تحديد الموقع؛ اختر الموقع من الخريطة.';return;}
     status.textContent='جارٍ تحديد موقعك...';
     navigator.geolocation.getCurrentPosition(function(pos){
@@ -647,7 +673,7 @@ function initLocationPicker(locked){
       status.textContent+=' (دقة تقريبية '+Math.round(pos.coords.accuracy)+' متر). لو مش في المدرسة، حرّك الدبوس لمكانها.';
     },function(){status.textContent='لم نتمكن من تحديد موقعك. اسمح بإذن الموقع أو اختر مكان المدرسة من الخريطة.';},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
   };
-  var searchInput=document.getElementById('placeSearch'),searching=false;
+  var searchInput=I('search','placeSearch'),searching=false;
   async function search(){
     var q=searchInput.value.trim();
     if(!q||searching)return;
@@ -660,7 +686,7 @@ function initLocationPicker(locked){
     }catch(err){status.textContent='تعذر البحث الآن. حرّك الخريطة يدويًا.'}
     searching=false;
   }
-  document.getElementById('placeSearchBtn').onclick=search;
+  I('searchBtn','placeSearchBtn').onclick=search;
   searchInput.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();search()}});
 }
 
