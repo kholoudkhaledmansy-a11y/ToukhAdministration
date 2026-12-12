@@ -730,7 +730,7 @@ function setupNavigation(){
     ['ov','نظرة عامة'],['all','كل المدارس'],['add','إضافة مدرسة'],['map','خريطة المدارس'],['alerts','التنبيهات']
   ]:[['data','تسجيل / تحديث البيانات'],['report','تقريري']];
   sideNav.innerHTML='<div class="nav-title">القائمة الرئيسية</div>'+items.map(function(x){
-    var active=x[0]===(isAdmin?tab:schoolTab);
+    var active=isAdmin?(x[0]===tab&&!sel):x[0]===schoolTab;
     return '<button type="button" data-nav="'+x[0]+'" class="'+(active?'active':'')+'">'+x[1]+'</button>';
   }).join('')+'<button type="button" data-nav="logout">تسجيل الخروج</button>';
   Array.prototype.forEach.call(sideNav.querySelectorAll('[data-nav]'),function(b){b.onclick=function(){
@@ -789,7 +789,15 @@ function loginView(){
 }
 
 var schoolsCache=null;
+function syncNavActive(){
+  Array.prototype.forEach.call(sideNav.querySelectorAll('[data-nav]'),function(b){
+    var v=b.dataset.nav;
+    if(v==='logout')return;
+    b.classList.toggle('active',v===tab&&!sel);
+  });
+}
 async function adminView(){
+  syncNavActive();
   var r={data:schoolsCache};
   if(!schoolsCache){
     app.innerHTML='<div class="loading" role="status"><span class="spin"></span>جارٍ التحميل...</div>';
