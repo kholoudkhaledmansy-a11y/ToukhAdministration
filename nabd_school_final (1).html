@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>نبض المدرسة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#f2f6f4;--card:#fff;--tx:#10302b;--mu:#5a6f6a;--bd:#d9e4e0;--pr:#0f766e;--g:#15803d;--y:#b45309;--r:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Tajawal',Tahoma,Arial,sans-serif;line-height:1.7}
+header{background:#0b4f4a;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px}header small{opacity:.8;display:block;font-size:13px}
+.w{max-width:960px;margin:0 auto;padding:20px}
+#layout{display:flex;align-items:stretch;min-height:calc(100vh - 76px)}#sideNav{width:238px;flex:none;background:#fff;border-left:1px solid var(--bd);padding:18px 12px;display:none}#sideNav .nav-title{font-weight:800;color:var(--pr);padding:8px 12px 14px}#sideNav button{width:100%;display:block;text-align:right;background:transparent;border:0;border-radius:9px;padding:11px 12px;margin:4px 0;color:var(--tx);font-weight:700}#sideNav button:hover,#sideNav button.active{background:#e5f3f0;color:#075e56}#layout.logged-in #sideNav{display:block}#layout.logged-in .w{flex:1;max-width:none;margin:0;min-width:0}#hd{display:flex;align-items:center;gap:10px}#hd .who{font-size:13px;opacity:.9}
+@media(max-width:760px){#layout.logged-in{display:block}#sideNav{width:100%;border-left:0;border-bottom:1px solid var(--bd);padding:8px;display:none}#layout.logged-in #sideNav{display:flex;flex-wrap:wrap;gap:4px}#sideNav .nav-title{width:100%;padding:4px 8px}#sideNav button{width:auto;flex:1 1 auto;text-align:center;padding:8px;font-size:13px}#layout.logged-in .w{padding:14px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:19px}h3{margin:0 0 8px;font-size:16px}
+.g{color:var(--g)}.y{color:var(--y)}.r{color:var(--r)}
+.bg-g{background:var(--g)}.bg-y{background:var(--y)}.bg-r{background:var(--r)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}.stat b{font-size:28px;display:block}
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kv{background:var(--bg);border-radius:8px;padding:10px 12px}
+.kv span{display:block;font-size:12px;color:var(--mu)}
+.kv b{font-size:17px;color:var(--tx)}
+.bar{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px}.bar .l{width:140px;flex:none}
+.bar .t{flex:1;height:11px;background:var(--bd);border-radius:6px;overflow:hidden}.bar .t i{display:block;height:100%}
+.bar .v{width:34px;font-weight:700;text-align:left}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--bd)}
+th{color:var(--mu);font-weight:700;font-size:13px}tr.row{cursor:pointer}tr.row:hover{background:var(--bg)}
+.scroll{overflow-x:auto}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){form{grid-template-columns:1fr}}
+label{font-size:14px;font-weight:700;display:block}label small{display:block;font-weight:400;color:var(--mu)}
+input[type=text],input[type=password],input[type=number],select{width:100%;margin-top:4px;padding:10px;font:inherit;border:1px solid var(--bd);border-radius:8px}
+.full{grid-column:1/-1}.checks{display:flex;flex-wrap:wrap;gap:6px 16px}.checks label{font-weight:400}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--pr);color:#fff;border:0;padding:11px 20px;border-radius:10px;font-weight:700}
+.btn.s{background:transparent;color:inherit;border:1px solid var(--bd)}header .btn.s{color:#fff;border-color:#ffffff66}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{border:1px solid var(--bd);background:var(--card);padding:8px 16px;border-radius:20px}.tabs button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.tag{padding:2px 10px;border-radius:20px;font-size:13px;font-weight:700;background:var(--bg)}
+.msg{padding:10px;border-radius:8px;background:#fee2e2;color:#7f1d1d;margin-bottom:12px}.ok{background:#dcfce7;color:#14532d}
+.login{max-width:380px;margin:60px auto}.muted{color:var(--mu);font-size:14px}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:12px}
+.filters{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:14px}@media(max-width:640px){.filters{grid-template-columns:1fr}}
+.filters input,.filters select{margin-top:0;background:var(--card)}
+.print-head{display:none}
+.trend-wrap{width:100%;overflow-x:auto}.trend-svg{width:100%;min-width:320px;height:auto;display:block}
+#schoolMap{height:360px;border-radius:10px;z-index:1}.alert-list{margin:0;padding-right:20px}.alert-list li{margin:5px 0}
+.report-actions{display:flex;gap:8px;flex-wrap:wrap}.benchmark{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+
+@media print{
+  body{background:#fff;color:#000;font-size:12.5pt}
+  header,#sideNav,.tabs,.row-actions,.filters,.no-print,.msg{display:none!important}
+  #layout{display:block;min-height:0}.w{max-width:100%;padding:0}
+  .card,.stat{border:1px solid #bbb;box-shadow:none;break-inside:avoid;margin-bottom:12px}
+  .kv{border:1px solid #ddd;background:#f9f9f9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bar .t{border:1px solid #999;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bar .t i,.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0b4f4a;padding-bottom:8px;margin-bottom:16px}
+  .print-head h2{margin:0;font-size:18pt;color:#0b4f4a}
+  .print-head small{color:#444;font-size:10pt}
+  tr.row{cursor:default}
+}
+[hidden]{display:none!important}.btn:disabled{opacity:.5;cursor:not-allowed}
+.stat-link{font:inherit;text-align:start;color:inherit;cursor:pointer;width:100%}.stat-link:hover,.stat-link:focus-visible{outline:2px solid #b91c1c}
+.loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:60px 14px}.spin{width:22px;height:22px;border:3px solid var(--bd);border-top-color:#0f766e;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.hero{display:flex;align-items:center;gap:22px;border-right:6px solid #0f766e}.hero.g{border-right-color:#15803d}.hero.y{border-right-color:#b45309}.hero.r{border-right-color:#b91c1c}.hero h2{margin:0 0 6px}.hero-score{text-align:center;min-width:90px}.hero-score b{display:block;font-size:52px;line-height:1.1}.empty{text-align:center;padding:60px 14px}
+form.locked input,form.locked select,form.locked .checks{opacity:.5;cursor:default}form.locked input:disabled,form.locked select:disabled{background:#f1f5f4}
+</style>
+</head>
+<body>
+<header><div><h1>نبض المدرسة</h1><small>نفهم احتياجات مدارسنا.. لنصنع مستقبلها</small></div><div id="hd"></div></header>
+<div id="layout"><aside id="sideNav" class="no-print"></aside><main class="w" id="app"><div class="loading" role="status"><span class="spin"></span>جارٍ التحميل...</div></main></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ===== ضع بيانات مشروعك هنا (Supabase > Project Settings > API) =====
+var CFG={url:'https://papwqhnrtdeqsnsreqxo.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhcHdxaG5ydGRlcXNuc3JlcXhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5ODgxMzMsImV4cCI6MjExMjU2NDEzM30.PbBkHMhCQHqTR8CMmAzA_bWSV2KlUFrq_V0tMn-M9HU'};
+var DOM='@pulse-schools.com';
+var sb=supabase.createClient(CFG.url,CFG.key);
+var app=document.getElementById('app'),hd=document.getElementById('hd'),layout=document.getElementById('layout'),sideNav=document.getElementById('sideNav');
+var AX=[['infra','البنية التحتية',.25],['net','الإنترنت',.2],['teach','تدريب المعلمين',.25],['stud','وصول الطلاب للأجهزة',.15],['sup','الدعم الفني',.15]];
+var CH=['أعطال متكررة في الأجهزة','أجهزة قديمة','انقطاع الكهرباء','لا يوجد فني متخصص','ضعف الصيانة الدورية','مقاومة المعلمين للتقنية'];
+var CHACT=['وضع جدول صيانة وقائية شهري للأجهزة','استبدال الأجهزة الأقدم تدريجيًا','تأمين مصدر طاقة بديل (UPS) للمعمل','تكليف أو تدريب مسؤول دعم فني داخل المدرسة','عقد صيانة دورية مع جهة متخصصة','ورش قصيرة تعرض أمثلة ناجحة من زملاء المعلمين'];
+var me=null,isAdmin=false,mySchool=null,tab='ov',sel=null,msg='',msgOk=false,qSearch='',qFilter='all';
+
+function setMsg(text,ok){msg=text||'';msgOk=!!ok}
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(v,min,max){var n=Number(v);if(isNaN(n))n=0;if(typeof min==='number')n=Math.max(min,n);if(typeof max==='number')n=Math.min(max,n);return Math.round(n)}
+function sortReps(list){return (list||[]).slice().sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)})}
+function todayStr(){return new Date().toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'})}
+function printHeader(subtitle){
+  return'<div class="print-head"><div><h2>نبض المدرسة</h2><small>'+esc(subtitle)+'</small></div><small>تاريخ الإصدار: '+esc(todayStr())+'</small></div>'
+}
+function sc(s){
+  var stu=Math.max(1,num(s.stu,1));
+  var dev=num(s.dev,0);
+  var net=num(s.net,1,5);
+  var tr=num(s.tr,0,100);
+  var ac=num(s.ac,0,100);
+  var sup=num(s.sup,1,5);
+  return{infra:Math.min(100,Math.round(dev/stu*400)),net:net*20,teach:tr,stud:ac,sup:sup*20}
+}
+function tot(a){var t=0;AX.forEach(function(x){t+=a[x[0]]*x[2]});return Math.round(t)}
+function cls(n){return n>=70?['جاهزة','g']:n>=45?['تحتاج دعم','y']:['أولوية عاجلة','r']}
+function bars(a){
+  return AX.map(function(x){
+    var v=a[x[0]];
+    return'<div class="bar"><span class="l">'+x[1]+'</span><span class="t"><i class="bg-'+cls(v)[1]+'" style="width:'+v+'%"></i></span><span class="v">'+v+'</span></div>'
+  }).join('')
+}
+
+function generateSchoolReport(){ window.print(); }
+
+function trendChart(reps){
+  var arr=sortReps(reps||[]);
+  if(!arr.length)return '<p class="muted">لا توجد قياسات كافية لعرض الرسم البياني.</p>';
+  var w=720,h=230,p=42,innerW=w-p*2,innerH=h-p*2;
+  var vals=arr.map(function(x){return Number(x.score)||0});
+  var pts=vals.map(function(v,i){
+    var x=arr.length===1?w/2:p+i*(innerW/(arr.length-1));
+    var y=h-p-(v/100)*innerH;
+    return {x:x,y:y,v:v,r:arr[i]};
+  });
+  var poly=pts.map(function(x){return x.x+','+x.y}).join(' ');
+  var grid=[0,25,50,75,100].map(function(v){
+    var y=h-p-(v/100)*innerH;
+    return '<line x1="'+p+'" y1="'+y+'" x2="'+(w-p)+'" y2="'+y+'" stroke="#d9e4e0" stroke-dasharray="4 4"/>'+
+      '<text x="'+(p-9)+'" y="'+(y+4)+'" font-size="11" text-anchor="end" fill="#5a6f6a">'+v+'</text>';
+  }).join('');
+  var dots=pts.map(function(x,i){
+    return '<circle cx="'+x.x+'" cy="'+x.y+'" r="5" fill="#0f766e"><title>'+esc(String(x.r.created_at||'').slice(0,10))+' · '+x.v+'/100</title></circle>'+
+      (arr.length<=8?'<text x="'+x.x+'" y="'+(h-12)+'" text-anchor="middle" font-size="10" fill="#5a6f6a">'+esc(String(x.r.created_at||'').slice(5,10))+'</text>':'');
+  }).join('');
+  return '<div class="trend-wrap"><svg class="trend-svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="تطور درجة الجاهزية عبر الزمن">'+grid+
+    '<polyline points="'+poly+'" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+dots+
+    '<text x="'+(w-p)+'" y="18" text-anchor="end" font-size="12" fill="#10302b">الدرجة من 100</text></svg></div>';
+}
+
+function excelDownload(rows,filename,sheetName){
+  if(typeof XLSX==='undefined'){alert('تعذر تحميل مكتبة Excel. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.');return;}
+  var ws=XLSX.utils.json_to_sheet(rows);
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,sheetName||'التقرير');
+  XLSX.writeFile(wb,filename);
+}
+function exportSchoolExcel(){
+  var reps=window.__activeSchoolReports||[];
+  var name=window.__activeSchoolName||'school';
+  var rows=reps.map(function(r){
+    var d=r.data||{};
+    return {'التاريخ':String(r.created_at||'').slice(0,10),'الدرجة':r.score,'التصنيف':cls(Number(r.score))[0],
+      'الطلاب':d.stu||0,'المعلمين':d.tea||0,'الأجهزة':d.dev||0,'تدريب المعلمين %':d.tr||0,
+      'جودة الإنترنت':d.net||0,'وصول الطلاب للأجهزة %':d.ac||0,'الدعم الفني':d.sup||0,
+      'خط العرض':d.lat||'','خط الطول':d.lng||''};
+  });
+  excelDownload(rows,'تقرير-'+name+'.xlsx','تقرير المدرسة');
+}
+function exportAdminExcel(){
+  var schools=window.__adminSchools||[];
+  var rows=[];
+  schools.forEach(function(s){
+    (s.reports||[]).forEach(function(r){
+      var d=r.data||{};
+      rows.push({'المدرسة':s.name,'التاريخ':String(r.created_at||'').slice(0,10),'الدرجة':r.score,
+        'التصنيف':cls(Number(r.score))[0],'الطلاب':d.stu||0,'المعلمين':d.tea||0,'الأجهزة':d.dev||0,
+        'تدريب المعلمين %':d.tr||0,'جودة الإنترنت':d.net||0,'وصول الطلاب للأجهزة %':d.ac||0,
+        'الدعم الفني':d.sup||0});
+    });
+  });
+  excelDownload(rows,'تقرير-الإدارة-نبض-المدرسة.xlsx','كل القياسات');
+}
+function renderSchoolMap(schools){
+  var el=document.getElementById('schoolMap');
+  if(!el)return;
+  if(typeof L==='undefined'){window.addEventListener('load',function(){renderSchoolMap(schools)},{once:true});return;}
+  var located=(schools||[]).filter(function(s){
+    var d=s.last&&s.last.data||{};
+    return d.lat!==''&&d.lng!==''&&d.lat!=null&&d.lng!=null&&Number.isFinite(Number(d.lat))&&Number.isFinite(Number(d.lng))&&Number(d.lat)>=-90&&Number(d.lat)<=90&&Number(d.lng)>=-180&&Number(d.lng)<=180;
+  });
+  if(!located.length){el.innerHTML='<p style="padding:14px" class="muted">لم تُضف إحداثيات للمدارس بعد. يمكن لكل مدرسة إدخال خط العرض والطول عند تحديث بياناتها.</p>';return;}
+  var map=L.map(el).setView([Number(located[0].last.data.lat),Number(located[0].last.data.lng)],6);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  var bounds=[];
+  located.forEach(function(s){
+    var d=s.last.data,score=Number(s.last.score)||0,c=score>=70?'#15803d':score>=45?'#b45309':'#b91c1c';
+    var marker=L.circleMarker([Number(d.lat),Number(d.lng)],{radius:9,color:c,fillColor:c,fillOpacity:.85}).addTo(map);
+    marker.bindPopup('<b>'+esc(s.name)+'</b><br>الجاهزية: '+score+'/100<br>'+cls(score)[0]);
+    bounds.push([Number(d.lat),Number(d.lng)]);
+  });
+  if(bounds.length>1)map.fitBounds(bounds,{padding:[25,25]});else map.setView(bounds[0],12);
+  setTimeout(function(){map.invalidateSize()},150);
+}
+function daysSince(date){
+  if(!date)return Infinity;
+  return Math.floor((Date.now()-new Date(date).getTime())/86400000);
+}
+
+function detail(s,reps){
+  var ordered=sortReps(reps);
+  var last=ordered[ordered.length-1];
+  if(!last)return'<p class="muted">لم تسجل هذه المدرسة بياناتها بعد.</p>';
+  var prev=ordered.length>1?ordered[ordered.length-2]:null;
+  var diff=prev?(last.score-prev.score):null;
+  var diffHtml=diff===null?'':' <span class="muted">('+(diff>=0?'+'+diff:diff)+' عن القياس السابق)</span>';
+  var d=last.data||{},n=last.score,c=cls(n);
+  var stu=num(d.stu,0),tea=num(d.tea,0),dev=num(d.dev,0),tr=num(d.tr,0,100),net=num(d.net,1,5),ac=num(d.ac,0,100),sup=num(d.sup,1,5);
+  var ratio=dev>0?'1 جهاز لكل '+Math.max(1,Math.round(stu/dev))+' طالب':'لا توجد أجهزة';
+  var ex=(Array.isArray(d.ch)?d.ch:[]).map(function(i){
+    var chName=CH[i],chAct=CHACT[i];
+    if(chName&&chAct)return'<b>'+esc(chName)+':</b> '+esc(chAct);
+    return esc(chName||chAct||'')
+  }).filter(Boolean);
+
+  window.__activeSchoolReports=ordered;window.__activeSchoolName=s.name;
+  return'<div class="row-actions" style="margin-top:8px"><h2>'+esc(s.name)+' <span class="tag '+c[1]+'">'+c[0]+' · '+n+'/100</span>'+diffHtml+'</h2><div class="report-actions no-print"><button class="btn" type="button" onclick="generateSchoolReport()">طباعة / PDF</button><button class="btn s" type="button" onclick="exportSchoolExcel()">تصدير Excel</button></div></div>'+
+  '<div class="card"><h3>البيانات الأساسية والمؤشرات التفصيلية (آخر تحديث: '+esc(String(last.created_at||'').slice(0,10))+')</h3>'+
+  '<div class="kv-grid">'+
+  '<div class="kv"><span>إجمالي الطلاب</span><b>'+stu+' طالب</b></div>'+
+  '<div class="kv"><span>إجمالي المعلمين</span><b>'+tea+' معلم</b></div>'+
+  '<div class="kv"><span>الأجهزة الصالحة</span><b>'+dev+' جهاز</b></div>'+
+  '<div class="kv"><span>معدل الأجهزة للطلاب</span><b>'+esc(ratio)+'</b></div>'+
+  '<div class="kv"><span>المعلمون المدربون رقميًا</span><b>'+tr+'%</b></div>'+
+  '<div class="kv"><span>وصول الطلاب للأجهزة</span><b>'+ac+'%</b></div>'+
+  '<div class="kv"><span>جودة الإنترنت</span><b>'+net+' / 5</b></div>'+
+  '<div class="kv"><span>مستوى الدعم الفني</span><b>'+sup+' / 5</b></div>'+
+  '</div></div>'+
+  '<div class="card"><h3>تطور الجاهزية الرقمية عبر الزمن</h3>'+trendChart(ordered)+'</div>'+
+  '<div class="card"><h3>تقييم محاور الجاهزية الرقمية</h3>'+bars(sc(d))+'</div>'+
+  '<div class="card"><h3>التحديات المذكورة والإجراء المقترح</h3>'+
+  (ex.length?'<ul>'+ex.map(function(t){return'<li>'+t+'</li>'}).join('')+'</ul>':'<p class="muted">لا توجد تحديات مسجلة في هذا القياس.</p>')+'</div>'+
+  '<div class="card"><h3>سجل القياسات التاريخي ('+ordered.length+')</h3>'+
+  '<div class="scroll"><table><thead><tr><th>التاريخ</th><th>الدرجة</th><th>التصنيف</th><th>الطلاب / الأجهزة</th></tr></thead><tbody>'+
+  ordered.slice().reverse().map(function(r){
+    var rc=cls(r.score),rd=r.data||{};
+    return'<tr><td>'+esc(String(r.created_at||'').slice(0,10))+'</td><td><b>'+esc(r.score)+'/100</b></td><td><span class="tag '+rc[1]+'">'+rc[0]+'</span></td><td>'+num(rd.stu,0)+' طالب / '+num(rd.dev,0)+' جهاز</td></tr>'
+  }).join('')+'</tbody></table></div></div>'
+}
+
+var schoolTab='data',editingData=false;
+function setupNavigation(){
+  if(!me){layout.classList.remove('logged-in');sideNav.innerHTML='';return;}
+  layout.classList.add('logged-in');
+  var items=isAdmin?[
+    ['ov','نظرة عامة'],['all','كل المدارس'],['add','إضافة مدرسة'],['map','خريطة المدارس'],['alerts','التنبيهات']
+  ]:[['data','تسجيل / تحديث البيانات'],['report','تقريري']];
+  sideNav.innerHTML='<div class="nav-title">القائمة الرئيسية</div>'+items.map(function(x){
+    var active=x[0]===(isAdmin?tab:schoolTab);
+    return '<button type="button" data-nav="'+x[0]+'" class="'+(active?'active':'')+'">'+x[1]+'</button>';
+  }).join('')+'<button type="button" data-nav="logout">تسجيل الخروج</button>';
+  Array.prototype.forEach.call(sideNav.querySelectorAll('[data-nav]'),function(b){b.onclick=function(){
+    var v=b.dataset.nav;
+    if(v==='logout'){sb.auth.signOut().then(function(){sel=null;tab='ov';route()});return;}
+    if(v==='add'||v==='ov'||v==='all'||(isAdmin&&(v==='map'||v==='alerts'))){tab=v;sel=null;qFilter='all';qSearch='';adminView();window.scrollTo(0,0);return;}
+    if(v==='data'||v==='report'){schoolTab=v;editingData=false;setupNavigation();schoolView();window.scrollTo(0,0);}
+  }});
+}
+
+async function route(){
+  try{
+    var r=await sb.auth.getSession();
+    me=r.data&&r.data.session?r.data.session.user:null;
+    if(!me){hd.innerHTML='';setupNavigation();return loginView()}
+    hd.innerHTML='';sideNav.innerHTML='';schoolsCache=null;
+    app.innerHTML='<div class="loading" role="status"><span class="spin"></span>جارٍ التحميل...</div>';
+    var both=await Promise.all([
+      sb.from('admins').select('user_id').eq('user_id',me.id),
+      sb.from('schools').select('id,name,reports(id,data,score,created_at)').eq('user_id',me.id).maybeSingle()
+    ]);
+    var a=both[0];
+    if(a.error){setMsg('تعذر التحقق من صلاحيات الحساب: '+a.error.message,false)}
+    isAdmin=!!(a.data&&a.data.length);
+    hd.innerHTML='<span class="who">'+(isAdmin?'لوحة الإدارة':'حساب المدرسة')+'</span><button class="btn s" id="out">تسجيل الخروج</button>';
+    document.getElementById('out').onclick=async function(){await sb.auth.signOut();sel=null;tab='ov';qSearch='';qFilter='all';route()};
+    setupNavigation();
+    if(isAdmin)return adminView();
+    var s=both[1];
+    if(s.error){app.innerHTML='<div class="card"><div class="msg">تعذر تحميل بيانات المدرسة: '+esc(s.error.message)+'</div></div>';return}
+    mySchool=s.data;
+    setupNavigation();
+    if(!mySchool){app.innerHTML='<div class="card">هذا الحساب غير مرتبط بمدرسة. تواصل مع الإدارة.</div>';return}
+    schoolView()
+  }catch(err){
+    app.innerHTML='<div class="card"><div class="msg">حدث خطأ في الاتصال بالخادم.</div></div>'
+  }
+}
+
+function loginView(){
+  app.innerHTML='<div class="login card"><h2>تسجيل الدخول</h2>'+(msg?'<div class="msg '+(msgOk?'ok':'')+'">'+esc(msg)+'</div>':'')+
+  '<form id="lf" style="grid-template-columns:1fr"><label>اسم المستخدم<input type="text" id="u" required autocomplete="username"></label><label>كلمة السر<input type="password" id="p" required autocomplete="current-password"></label><button class="btn" type="submit">دخول</button></form></div>';
+  setMsg('',false);
+  document.getElementById('lf').onsubmit=async function(e){
+    e.preventDefault();
+    var u=document.getElementById('u').value.trim(),em=u.indexOf('@')>-1?u:u.toLowerCase()+DOM;
+    var r=await sb.auth.signInWithPassword({email:em,password:document.getElementById('p').value});
+    if(r.error){setMsg('اسم المستخدم أو كلمة السر غير صحيحة.',false);return loginView()}
+    setMsg('',false);
+    route()
+  }
+}
+
+var schoolsCache=null;
+async function adminView(){
+  var r={data:schoolsCache};
+  if(!schoolsCache){
+    app.innerHTML='<div class="loading" role="status"><span class="spin"></span>جارٍ التحميل...</div>';
+    r=await sb.from('schools').select('id,name,created_at,reports(id,data,score,created_at)').order('created_at');
+    if(r.error){setMsg('تعذر تحميل قائمة المدارس: '+r.error.message,false)}
+    else schoolsCache=r.data;
+  }
+  var S=(r.data||[]).map(function(s){
+    var ordered=sortReps(s.reports);
+    s.reports=ordered;
+    s.last=ordered[ordered.length-1];
+    return s
+  });
+  var done=S.filter(function(s){return s.last});
+  var avg=done.length?Math.round(done.reduce(function(t,s){return t+s.last.score},0)/done.length):0;
+  var selectedSchool=sel?S.filter(function(x){return x.id==sel})[0]:null;
+  window.__adminSchools=S;
+  var h=printHeader(selectedSchool?'التقرير الشامل للمدرسة: '+selectedSchool.name:'التقرير الإجمالي للجاهزية الرقمية للمدارس')+
+  (msg?'<div class="msg '+(msgOk?'ok':'')+'">'+esc(msg)+'</div>':'');
+  function mapCard(){return '<div class="card" id="mapSection"><h3>خريطة المدارس حسب مستوى الجاهزية</h3><p class="muted">أخضر: جاهزة · أصفر: تحتاج دعم · أحمر: أولوية عاجلة</p><div id="schoolMap"></div></div>'}
+  function alertsCard(){return (function(){var stale=S.filter(function(s){return !s.last||daysSince(s.last.created_at)>=30;});
+        return '<div class="card" id="alertsSection"><h3>تنبيهات عدم تحديث البيانات (30 يومًا أو أكثر)</h3>'+
+          (stale.length?'<ul class="alert-list">'+stale.map(function(s){return '<li><b>'+esc(s.name)+'</b> — '+(s.last?'آخر تحديث منذ '+daysSince(s.last.created_at)+' يومًا':'لم تسجل بيانات حتى الآن')+'</li>';}).join('')+'</ul>':'<p class="muted">كل المدارس حدّثت بياناتها خلال آخر 30 يومًا.</p>')+'</div>';
+      })()}
+  if(tab=='ov'||tab=='all'){
+  var selectedData = selectedSchool && selectedSchool.last
+  ? (selectedSchool.last.data || {})
+  : {};
+    if(sel){
+      h+='<div class="row-actions"><button class="btn s" id="bk">رجوع للقائمة</button></div>'+
+     (selectedSchool?
+detail(selectedSchool,selectedSchool.reports)+
+
+'<div class="card no-print">'+
+'<h3>تعديل بيانات المدرسة</h3>'+
+'<div class="report-actions" style="margin-bottom:12px">'+
+'<button class="btn s" type="button" data-edit="schoolNameForm" aria-expanded="false">تعديل اسم المدرسة</button>'+
+'<button class="btn s" type="button" data-edit="schoolLocationForm" aria-expanded="false"'+(selectedSchool.last?'':' disabled')+'>تعديل الموقع</button>'+
+'</div>'+
+
+'<form id="schoolNameForm" hidden style="grid-template-columns:1fr">'+
+'<label>اسم المدرسة'+
+'<input type="text" id="editSchoolName" required value="'+esc(selectedSchool.name)+'">'+
+'</label>'+
+'<button class="btn" type="submit" id="saveSchoolName">حفظ اسم المدرسة</button>'+
+'</form>'+
+
+
+(selectedSchool.last
+?
+'<form id="schoolLocationForm" hidden style="grid-template-columns:1fr 1fr">'+
+'<label>خط العرض'+
+'<input type="number" step="any" min="-90" max="90" id="editLat" required value="'+esc(selectedData.lat==null?'':selectedData.lat)+'">'+
+'</label>'+
+'<label>خط الطول'+
+'<input type="number" step="any" min="-180" max="180" id="editLng" required value="'+esc(selectedData.lng==null?'':selectedData.lng)+'">'+
+'</label>'+
+'<div class="full">'+
+'<button class="btn" type="submit" id="saveSchoolLocation">حفظ الموقع</button>'+
+'</div>'+
+'</form>'
+:
+'<p class="muted">لا يمكن تعديل الموقع حتى تسجل المدرسة أول قياس لبياناتها.</p>'
+)+
+'</div>'+
+
+'<div class="card no-print">'+
+'<h3>تغيير كلمة سر حساب المدرسة</h3>'+
+'<form id="pwf" style="grid-template-columns:1fr">'+
+'<label>كلمة السر الجديدة<small>6 أحرف على الأقل</small>'+
+'<input type="password" id="newSchoolPassword" minlength="6" required autocomplete="new-password">'+
+'</label>'+
+'<div><button class="btn" type="submit" id="pwbtn">تغيير كلمة السر</button></div>'+
+'</form>'+
+'<p class="muted">سيتم تطبيق كلمة السر الجديدة على حساب هذه المدرسة فقط.</p>'+
+'</div>'+
+'<div class="row-actions no-print"><button class="btn s" type="button" id="dl">حذف المدرسة وحسابها من القائمة</button></div>'
+:
+'<p class="muted">المدرسة غير موجودة.</p>');
+    }else{
+      var weak='-',av=null;
+      if(done.length){
+        av={};
+        AX.forEach(function(x){av[x[0]]=done.reduce(function(t,s){return t+sc(s.last.data)[x[0]]},0)/done.length});
+        weak=AX.slice().sort(function(p,q){return av[p[0]]-av[q[0]]})[0][1]
+      }
+      S.sort(function(a,b){return(a.last?a.last.score:-1)-(b.last?b.last.score:-1)});
+      var card=function(id,value,label,color){return '<button type="button" class="stat stat-link" id="'+id+'"><b class="'+(color||'')+'">'+value+'</b>'+label+'</button>'};
+      if(tab=='ov'){
+        var rounded={};
+        if(av)AX.forEach(function(x){rounded[x[0]]=Math.round(av[x[0]])});
+        h+='<div class="stats">'+'<div class="stat"><b>'+S.length+'</b>مدرسة</div>'+card('stDone',done.length,'سجّلت بياناتها')+card('stPulse',avg,'متوسط النبض',cls(avg)[1])+card('urgent',done.filter(function(s){return s.last.score<45}).length,'أولوية عاجلة','r')+'</div>';
+      }
+      h+='<div class="card no-print">'+
+      '<div class="filters no-print"><input type="text" id="srch" placeholder="ابحث باسم المدرسة..." value="'+esc(qSearch)+'">'+
+      '<select id="flt"><option value="all"'+(qFilter=='all'?' selected':'')+'>كل الحالات</option><option value="done"'+(qFilter=='done'?' selected':'')+'>سجّلت بياناتها</option><option value="g"'+(qFilter=='g'?' selected':'')+'>جاهزة (70 فأكثر)</option><option value="y"'+(qFilter=='y'?' selected':'')+'>تحتاج دعم (45 - 69)</option><option value="r"'+(qFilter=='r'?' selected':'')+'>أولوية عاجلة (أقل من 45)</option><option value="none"'+(qFilter=='none'?' selected':'')+'>لم تسجل بعد</option></select></div>'+
+      '</div>'+
+      (tab=='ov'?'<div class="card" id="pulsePanel" hidden><h3>تفاصيل متوسط النبض: '+avg+'/100</h3>'+(av?'<p class="muted">متوسط كل محور في المدارس التي سجلت بياناتها</p>'+bars(rounded):'<p class="muted">لا توجد بيانات مسجلة بعد.</p>')+'</div>':'')+
+      '<div class="card" id="allSchools"><div class="row-actions" style="margin-bottom:10px"><h3>كل المدارس</h3><div class="report-actions no-print"><button class="btn" type="button" onclick="window.print()">طباعة / PDF للإدارة</button><button class="btn s" type="button" onclick="exportAdminExcel()">تصدير Excel للإدارة</button></div></div>'+
+      '<p class="muted">أضعف محور على مستوى الإدارة: '+weak+'</p>'+
+      '<div class="scroll"><table><thead><tr><th>المدرسة</th><th>النبض</th><th>الحالة</th></tr></thead><tbody id="sbody"></tbody></table></div></div>';
+      if(tab=='ov')h+=mapCard()+alertsCard();
+    }
+  }else if(tab=='map'){
+    h+=mapCard();
+  }else if(tab=='alerts'){
+    h+=alertsCard();
+  }else{
+    h+='<div class="card"><h2>إنشاء حساب مدرسة</h2><form id="af"><label class="full">اسم المدرسة<input type="text" id="sn" required></label><label>اسم المستخدم (حروف إنجليزية وأرقام)<input type="text" id="su" pattern="[A-Za-z0-9_]+" required></label><label>كلمة السر (6 أحرف على الأقل)<input type="text" id="sp" minlength="6" required></label><div class="full"><button class="btn" type="submit">إنشاء الحساب</button></div></form><p class="muted">سلّم اسم المستخدم وكلمة السر للمدرسة، وهي تدخل بهما وتسجل بياناتها.</p></div>'
+  }
+  app.innerHTML=h;
+  setMsg('',false);
+
+  function renderTable(){
+    var tb=document.getElementById('sbody');
+    if(!tb)return;
+    var term=qSearch.trim().toLowerCase();
+    var filtered=S.filter(function(s){
+      var matchName=!term||String(s.name||'').toLowerCase().indexOf(term)>-1;
+      if(!matchName)return false;
+      if(qFilter=='all')return true;
+      if(qFilter=='none')return !s.last;
+      if(qFilter=='done')return !!s.last;
+      return s.last&&cls(s.last.score)[1]==qFilter
+    });
+    if(!S.length){
+      tb.innerHTML='<tr><td colspan="3" class="muted">لا توجد مدارس. أضف أول مدرسة من تبويب «إضافة مدرسة».</td></tr>';
+      return
+    }
+    if(!filtered.length){
+      tb.innerHTML='<tr><td colspan="3" class="muted">لا توجد مدارس تطابق البحث أو التصفية الحالية.</td></tr>';
+      return
+    }
+    tb.innerHTML=filtered.map(function(s){
+      var c=s.last?cls(s.last.score):null;
+      return'<tr class="row" data-id="'+esc(s.id)+'"><td><b>'+esc(s.name)+'</b></td><td>'+(s.last?s.last.score:'-')+'</td><td>'+(c?'<span class="tag '+c[1]+'">'+c[0]+'</span>':'<span class="muted">لم تسجل بعد</span>')+'</td></tr>'
+    }).join('');
+    Array.prototype.forEach.call(tb.querySelectorAll('tr.row'),function(t){t.onclick=function(){sel=t.dataset.id;adminView()}})
+  }
+
+  renderTable();
+  if((tab=='map'||tab=='ov')&&!sel)renderSchoolMap(S);
+  setupNavigation();
+  // كل كارت يعرض نتيجته في مربع منفصل تحت الأرقام، من غير ما يغير جدول كل المدارس
+  var panel=document.getElementById('pulsePanel'),openCard='';
+  var pulseHtml=panel?panel.innerHTML:'';
+  function schoolsPanel(title,list){
+    return '<h3>'+title+' ('+list.length+')</h3>'+(list.length?'<div class="scroll"><table><thead><tr><th>المدرسة</th><th>النبض</th><th>الحالة</th></tr></thead><tbody>'+
+      list.map(function(s){
+        var c=s.last?cls(s.last.score):null;
+        return '<tr class="row" data-id="'+esc(s.id)+'"><td><b>'+esc(s.name)+'</b></td><td>'+(s.last?s.last.score:'-')+'</td><td>'+(c?'<span class="tag '+c[1]+'">'+c[0]+'</span>':'<span class="muted">لم تسجل بعد</span>')+'</td></tr>';
+      }).join('')+'</tbody></table></div>':'<p class="muted">لا توجد مدارس هنا.</p>');
+  }
+  ['stDone','stPulse','urgent'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)el.onclick=function(){
+      if(openCard===id){openCard='';panel.hidden=true;return}
+      openCard=id;
+      if(id==='stDone')panel.innerHTML=schoolsPanel('المدارس التي سجلت بياناتها',done);
+      else if(id==='urgent')panel.innerHTML=schoolsPanel('مدارس الأولوية العاجلة',done.filter(function(s){return s.last.score<45}));
+      else panel.innerHTML=pulseHtml;
+      Array.prototype.forEach.call(panel.querySelectorAll('tr.row'),function(t){t.onclick=function(){sel=t.dataset.id;adminView()}});
+      panel.hidden=false;
+    };
+  });
+  var srch=document.getElementById('srch');
+  if(srch)srch.oninput=function(){qSearch=srch.value;renderTable()};
+  var flt=document.getElementById('flt');
+  if(flt)flt.onchange=function(){qFilter=flt.value;renderTable()};
+
+  Array.prototype.forEach.call(app.querySelectorAll('[data-t]'),function(b){b.onclick=function(){tab=b.dataset.t;sel=null;qFilter='all';qSearch='';adminView()}});
+  var bk=document.getElementById('bk');if(bk)bk.onclick=function(){sel=null;adminView()};
+  var dl=document.getElementById('dl');if(dl)dl.onclick=async function(){
+    if(!dl.dataset.s){dl.dataset.s=1;dl.textContent='اضغط مرة أخرى للتأكيد';return}
+    var delRes=await sb.from('schools').delete().eq('id',sel);
+    if(delRes.error){setMsg('تعذر حذف المدرسة: '+delRes.error.message,false);return adminView()}
+    sel=null;schoolsCache=null;setMsg('تم حذف المدرسة من القائمة.',true);adminView()
+  };
+  Array.prototype.forEach.call(app.querySelectorAll('[data-edit]'),function(b){b.onclick=function(){
+    var f=document.getElementById(b.dataset.edit);
+    if(!f)return;
+    f.hidden=!f.hidden;
+    b.setAttribute('aria-expanded',String(!f.hidden));
+    if(!f.hidden)f.querySelector('input').focus();
+  }});
+
+  async function saveSchool(body,button,okText){
+    var label=button.textContent;
+    button.disabled=true;
+    button.textContent='جارٍ الحفظ...';
+    try{
+      var result=await sb.functions.invoke('admin-manage-school',{body:body});
+      var error='';
+      if(result.error){
+        console.error('admin-manage-school:',result.error);
+        try{error=(await result.error.context.json()).error}catch(e){}
+        error=error||'تعذر الاتصال بوظيفة التعديل.';
+      }else if(!result.data||result.data.success!==true){
+        error=(result.data&&result.data.error)||'لم يتم حفظ التعديل.';
+      }
+      if(error){alert(error);button.disabled=false;button.textContent=label;return}
+      setMsg(okText,true);
+      schoolsCache=null;
+      await adminView();
+      window.scrollTo(0,0);
+    }catch(err){
+      console.error(err);
+      alert('حدث خطأ أثناء الاتصال بالخادم.');
+      button.disabled=false;button.textContent=label;
+    }
+  }
+
+  var nameForm=document.getElementById('schoolNameForm');
+  if(nameForm)nameForm.onsubmit=function(e){
+    e.preventDefault();
+    var name=document.getElementById('editSchoolName').value.trim();
+    if(!name){alert('اكتب اسم المدرسة.');return}
+    saveSchool({action:'update_name',schoolId:String(sel),name:name},document.getElementById('saveSchoolName'),'تم تعديل اسم المدرسة.');
+  };
+
+  var locForm=document.getElementById('schoolLocationForm');
+  if(locForm)locForm.onsubmit=function(e){
+    e.preventDefault();
+    var lat=Number(document.getElementById('editLat').value),lng=Number(document.getElementById('editLng').value);
+    saveSchool({action:'update_location',schoolId:String(sel),lat:lat,lng:lng},document.getElementById('saveSchoolLocation'),'تم تعديل موقع المدرسة.');
+  };
+
+  var pwf=document.getElementById('pwf');
+  if(pwf)pwf.onsubmit=async function(e){
+    e.preventDefault();
+    var passwordInput=document.getElementById('newSchoolPassword');
+    var pwbtn=document.getElementById('pwbtn');
+    var newPassword=passwordInput.value;
+    if(newPassword.length<6){setMsg('كلمة السر يجب ألا تقل عن 6 أحرف.',false);return adminView()}
+    pwbtn.disabled=true;
+    pwbtn.textContent='جارٍ تغيير كلمة السر...';
+    try{
+      var result=await sb.functions.invoke('admin-change-school-password',{
+        body:{schoolId:String(sel),newPassword:newPassword}
+      });
+      if(result.error){
+        console.error('Password function error:',result.error);
+        setMsg('تعذر تغيير كلمة السر. تأكد من صلاحيات الأدمن وإعدادات الوظيفة.',false);
+        return adminView()
+      }
+      if(!result.data||result.data.success!==true){
+        setMsg(result.data&&result.data.error?result.data.error:'لم يتم تغيير كلمة السر.',false);
+        return adminView()
+      }
+      setMsg('تم تغيير كلمة سر المدرسة بنجاح.',true);
+      adminView()
+    }catch(err){
+      console.error('Password update error:',err);
+      setMsg('حدث خطأ أثناء الاتصال بخدمة تغيير كلمة السر.',false);
+      adminView()
+    }
+  };
+  var af=document.getElementById('af');if(af)af.onsubmit=async function(e){
+    e.preventDefault();
+    var n=document.getElementById('sn').value.trim(),u=document.getElementById('su').value.trim().toLowerCase(),p=document.getElementById('sp').value;
+    var tmp=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    var s=await tmp.auth.signUp({email:u+DOM,password:p});
+    if(s.error||!s.data||!s.data.user){setMsg('تعذر إنشاء الحساب: '+(s.error?s.error.message:'جرّب اسم مستخدم آخر'),false);return adminView()}
+    var i=await sb.from('schools').insert({user_id:s.data.user.id,name:n});
+    if(i.error){setMsg('تم إنشاء الحساب لكن تعذر ربطه بالمدرسة: '+i.error.message,false);tab='add';return adminView()}
+    schoolsCache=null;setMsg('تم إنشاء حساب «'+n+'» بنجاح.',true);tab='ov';adminView()
+  }
+}
+
+function loadBenchmark(reps){
+  if(reps.length){
+    sb.rpc('get_school_benchmark').then(function(br){
+      var target=document.getElementById('schoolBenchmark');
+      if(!target)return;
+      if(br.error){target.innerHTML='<div class="card"><h3>مقارنة المدرسة بمتوسط الإدارة</h3><p class="muted">المقارنة تحتاج تفعيل إعداد قاعدة البيانات المرفق مع المشروع.</p></div>';return;}
+      var b=Array.isArray(br.data)?br.data[0]:br.data;
+      if(!b){target.innerHTML='';return;}
+      target.innerHTML='<div class="card"><h3>مقارنة المدرسة بمتوسط الإدارة</h3><div class="benchmark">'+
+        '<div class="kv"><span>متوسط الإدارة</span><b>'+num(b.avg_score,0)+'/100</b></div>'+
+        '<div class="kv"><span>أعلى من نسبة المدارس</span><b>'+num(b.percentile,0)+'%</b></div>'+
+        '<div class="kv"><span>عدد المدارس في المقارنة</span><b>'+num(b.school_count,0)+'</b></div></div>'+
+        '<p class="muted">تظهر نتائج إجمالية فقط، ولا يتم كشف بيانات المدارس الأخرى.</p></div>';
+    }).catch(function(){});
+  }
+}
+
+function schoolReport(reps){
+  var head=printHeader('التقرير الشامل للمدرسة: '+mySchool.name);
+  if(!reps.length)return head+'<div class="card empty"><h2>لا يوجد بيانات</h2><p class="muted">سجّل بيانات مدرستك من «تسجيل / تحديث البيانات» وسيظهر تقريرك هنا.</p></div>';
+  var last=reps[reps.length-1],d=last.data||{},a=sc(d),c=cls(last.score);
+  var ranked=AX.slice().sort(function(p,q){return a[p[0]]-a[q[0]]});
+  function box(label,value){return '<div class="kv"><span>'+label+'</span><b>'+value+'</b></div>'}
+  var hasLoc=d.lat!=null&&d.lat!==''&&d.lng!=null&&d.lng!=='';
+  return head+'<div class="card hero '+c[1]+'"><div class="hero-score"><b>'+esc(last.score)+'</b><span>من 100</span></div><div><h2>'+esc(mySchool.name)+'</h2><p><span class="tag '+c[1]+'">'+c[0]+'</span></p></div></div>'+
+    '<div class="card"><h3>ملخص التقرير</h3><div class="kv-grid">'+
+    box('أقوى محور',ranked[ranked.length-1][1])+box('محور يحتاج تحسين',ranked[0][1])+box('عدد مرات التسجيل',reps.length)+
+    box('موقع المدرسة',hasLoc?'<a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+encodeURIComponent(d.lat+','+d.lng)+'">عرض على الخريطة</a>':'غير محدد')+
+    '</div></div><div id="schoolBenchmark"></div>'+detail(mySchool,reps);
+}
+
+function schoolView(){
+  var reps=sortReps(mySchool.reports);
+  var l=reps.length?Object.assign({stu:'',tea:'',dev:'',tr:'',net:3,ac:'',sup:3,ch:[],lat:'',lng:''},reps[reps.length-1].data):{stu:'',tea:'',dev:'',tr:'',net:3,ac:'',sup:3,ch:[],lat:'',lng:''};
+  function op(id,v){return'<select id="'+id+'">'+[1,2,3,4,5].map(function(i){return'<option value="'+i+'"'+(i==v?' selected':'')+'>'+i+'</option>'}).join('')+'</select>'}
+  function nf(id,t,v,mx){return'<label>'+t+'<input type="number" id="'+id+'" min="0"'+(mx?' max="'+mx+'"':'')+' required value="'+esc(v)+'"></label>'}
+  var locked=reps.length>0&&!editingData;
+  if(schoolTab==='report'){app.innerHTML=schoolReport(reps);loadBenchmark(reps);return;}
+  app.innerHTML='<h2 class="no-print">'+esc(mySchool.name)+'</h2>'+(msg?'<div class="msg '+(msgOk?'ok':'')+'">'+esc(msg)+'</div>':'')+
+  '<div class="card no-print"><h3>'+(locked?'بيانات المدرسة':reps.length?'تعديل بيانات المدرسة':'سجّل بيانات مدرستك')+'</h3><form id="sf"'+(locked?' class="locked"':'')+'>'+
+  nf('stu','عدد الطلاب',l.stu)+nf('tea','عدد المعلمين',l.tea)+nf('dev','عدد الأجهزة الصالحة',l.dev)+nf('tr','نسبة المعلمين المدربين رقميًا (%)',l.tr,100)+
+  '<label>جودة الإنترنت<small>1 ضعيف ... 5 ممتاز</small>'+op('net',l.net)+'</label>'+nf('ac','نسبة الطلاب القادرين على استخدام الأجهزة (%)',l.ac,100)+
+  '<label>مستوى الدعم الفني<small>1 لا يوجد ... 5 ممتاز</small>'+op('sup',l.sup)+'</label>'+
+   '<label>خط العرض <small>مطلوب — مثال: 30.0444</small><input type="number" step="any" min="-90" max="90" id="lat" required value="'+esc(l.lat||'')+'"></label>'+
+   '<label>خط الطول <small>مطلوب — مثال: 31.2357</small><input type="number" step="any" min="-180" max="180" id="lng" required value="'+esc(l.lng||'')+'"></label>'+
+   '<div class="full no-print"'+(locked?' hidden':'')+'><button class="btn s" type="button" id="locateBtn">تحديد موقعي تلقائيًا</button> <span class="muted" id="locateStatus">يمكنك إدخال الإحداثيات يدويًا أو السماح للمتصفح بتحديدها.</span></div>'+
+   '<div class="full"><label>التحديات الحالية</label><div class="checks">'+
+  CH.map(function(t,i){return'<label><input type="checkbox" class="ch" value="'+i+'"'+((l.ch||[]).indexOf(i)>-1?' checked':'')+'> '+t+'</label>'}).join('')+'</div></div><div class="full">'+(locked?'<button class="btn" type="button" id="editData">تعديل البيانات</button>':'<button class="btn" type="submit" id="saveData">حفظ البيانات</button>'+(reps.length?' <button class="btn s" type="button" id="cancelEdit">إلغاء</button>':''))+'</div></form></div>';
+  setMsg('',false);
+  if(locked)Array.prototype.forEach.call(app.querySelectorAll('#sf input,#sf select'),function(el){el.disabled=true});
+  var editData=document.getElementById('editData');
+  if(editData)editData.onclick=function(){editingData=true;schoolView()};
+  var cancelEdit=document.getElementById('cancelEdit');
+  if(cancelEdit)cancelEdit.onclick=function(){editingData=false;schoolView()};
+  var locateBtn=document.getElementById('locateBtn');
+  if(locateBtn)locateBtn.onclick=function(){
+    var status=document.getElementById('locateStatus');
+    if(!navigator.geolocation){status.textContent='المتصفح لا يدعم تحديد الموقع؛ أدخل الإحداثيات يدويًا.';return;}
+    status.textContent='جارٍ طلب إذن تحديد الموقع...';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      document.getElementById('lat').value=pos.coords.latitude.toFixed(6);
+      document.getElementById('lng').value=pos.coords.longitude.toFixed(6);
+      status.textContent='تم تحديد الموقع. راجع الإحداثيات قبل الحفظ.';
+    },function(){status.textContent='لم نتمكن من تحديد الموقع. اسمح بإذن الموقع أو أدخل الإحداثيات يدويًا.';},{enableHighAccuracy:true,timeout:12000,maximumAge:0});
+  };
+  var saving=false;
+  document.getElementById('sf').onsubmit=async function(e){
+    e.preventDefault();
+    if(saving||locked)return;
+    var latInput=document.getElementById('lat'),lngInput=document.getElementById('lng');
+    if(latInput.value.trim()===''||lngInput.value.trim()===''){alert('لازم تدخل خط العرض وخط الطول قبل حفظ البيانات.');return;}
+    var latValue=Number(latInput.value),lngValue=Number(lngInput.value);
+    if(!Number.isFinite(latValue)||latValue < -90||latValue > 90||!Number.isFinite(lngValue)||lngValue < -180||lngValue > 180){alert('الإحداثيات غير صحيحة. خط العرض من -90 إلى 90 وخط الطول من -180 إلى 180.');return;}
+    var g=function(i){return Number(document.getElementById(i).value)};
+    var o={
+      stu:num(g('stu'),1),
+      tea:num(g('tea'),1),
+      dev:num(g('dev'),0),
+      tr:num(g('tr'),0,100),
+      net:num(g('net'),1,5),
+      ac:num(g('ac'),0,100),
+      sup:num(g('sup'),1,5),
+      lat:latValue,
+      lng:lngValue,
+      ch:Array.prototype.filter.call(document.querySelectorAll('.ch'),function(c){return c.checked}).map(function(c){return num(c.value,0,CH.length-1)})
+    };
+    var saveBtn=document.getElementById('saveData');
+    saving=true;saveBtn.disabled=true;saveBtn.textContent='جارٍ الحفظ...';
+    var r;
+    try{r=await sb.from('reports').insert({school_id:mySchool.id,data:o,score:tot(sc(o))})}
+    catch(err){r={error:err}}
+    if(r.error){alert('تعذر الحفظ: '+r.error.message);saving=false;saveBtn.disabled=false;saveBtn.textContent='حفظ البيانات';return}
+    editingData=false;
+    setMsg('تم حفظ البيانات.',true);
+    route()
+  }
+}
+
+route();
+</script>
+</body>
+</html>
