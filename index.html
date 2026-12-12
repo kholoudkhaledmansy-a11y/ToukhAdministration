@@ -152,6 +152,28 @@ var DOM='@pulse-schools.com';
 var GMAPS_KEY='AIzaSyApA2QIAWpfw6C1PeflHbgmCuGNA0QfNRU';
 // أي طلب يتأخر أكتر من 15 ثانية يتلغي بدل ما الصفحة تفضل معلقة
 function fetchT(u,o){var c=new AbortController(),t=setTimeout(function(){c.abort()},15000);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(function(){clearTimeout(t)})}
+// الجلسة مشتركة بين تبويبات الموقع المفتوحة، وتنتهي لما كل التبويبات تتقفل:
+// كل تبويب يكتب نبضة في localStorage. لو فتحنا تبويب جديد ومفيش أي تبويب تاني حي، نمسح الجلسة القديمة.
+(function(){
+  var PFX='nabd_alive:',tabId=Math.random().toString(36).slice(2),now=Date.now();
+  try{
+    var otherAlive=false;
+    Object.keys(localStorage).forEach(function(k){
+      if(k.indexOf(PFX)!==0)return;
+      var t=Number(localStorage.getItem(k));
+      if(now-t<6000)otherAlive=true;else localStorage.removeItem(k);
+    });
+    var sameTab=sessionStorage.getItem('nabd_tab')==='1'; // تحديث الصفحة في نفس التبويب
+    if(!otherAlive&&!sameTab){
+      Object.keys(localStorage).forEach(function(k){if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)});
+    }
+    sessionStorage.setItem('nabd_tab','1');
+    var beat=function(){try{localStorage.setItem(PFX+tabId,String(Date.now()))}catch(e){}};
+    beat();setInterval(beat,2000);
+    window.addEventListener('pagehide',function(){try{localStorage.removeItem(PFX+tabId)}catch(e){}});
+    window.addEventListener('pageshow',beat);
+  }catch(e){}
+})();
 var sb=supabase.createClient(CFG.url,CFG.key,{global:{fetch:fetchT}});
 function later(id,fn){var el=document.getElementById(id);if(!el)return;var done=false,o=null;function go(){if(done||!el.isConnected)return;done=true;if(o)o.disconnect();fn()}
   if(window.IntersectionObserver){o=new IntersectionObserver(function(e){if(e[0].isIntersecting)go()},{rootMargin:'200px'});o.observe(el)}setTimeout(go,2500)}
