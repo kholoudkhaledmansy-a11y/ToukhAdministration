@@ -5,21 +5,21 @@
 <title>نبض المدرسة</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://papwqhnrtdeqsnsreqxo.supabase.co" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script defer src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-<script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-:root{--bg:#f2f6f4;--card:#fff;--tx:#10302b;--mu:#5a6f6a;--bd:#d9e4e0;--pr:#0f766e;--g:#15803d;--y:#b45309;--r:#b91c1c}
+:root{--bg:#F8F6F1;--card:#FFFDF8;--mu2:#34302A;--tx:#34302A;--mu:#34302A;--bd:#EAE5DA;--pr:#34302A;--gold:#34302A;--g:#15803d;--y:#b45309;--r:#b91c1c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:'Tajawal',Tahoma,Arial,sans-serif;line-height:1.7}
-header{background:#0b4f4a;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#34302A;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 header h1{margin:0;font-size:22px}header small{opacity:.8;display:block;font-size:13px}
 .w{max-width:960px;margin:0 auto;padding:20px}
-#layout{display:flex;align-items:stretch;min-height:calc(100vh - 76px)}#sideNav{width:238px;flex:none;background:#fff;border-left:1px solid var(--bd);padding:18px 12px;display:none}#sideNav .nav-title{font-weight:800;color:var(--pr);padding:8px 12px 14px}#sideNav button{width:100%;display:block;text-align:right;background:transparent;border:0;border-radius:9px;padding:11px 12px;margin:4px 0;color:var(--tx);font-weight:700}#sideNav button:hover,#sideNav button.active{background:#e5f3f0;color:#075e56}#layout.logged-in #sideNav{display:block}#layout.logged-in .w{flex:1;max-width:none;margin:0;min-width:0}#hd{display:flex;align-items:center;gap:10px}#hd .who{font-size:13px;opacity:.9}
+#layout{display:flex;align-items:stretch;min-height:calc(100vh - 76px)}#sideNav{width:238px;flex:none;background:#fff;border-left:1px solid var(--bd);padding:18px 12px;display:none}#sideNav .nav-title{font-weight:800;color:var(--pr);padding:8px 12px 14px}#sideNav button{width:100%;display:block;text-align:right;background:transparent;border:0;border-radius:9px;padding:11px 12px;margin:4px 0;color:var(--tx);font-weight:700}#sideNav button:hover,#sideNav button.active{background:#F1ECE0;color:#34302A}#layout.logged-in #sideNav{display:block}#layout.logged-in .w{flex:1;max-width:none;margin:0;min-width:0}#hd{display:flex;align-items:center;gap:10px}#hd .who{font-size:13px;opacity:.9}
 @media(max-width:760px){#layout.logged-in{display:block}#sideNav{width:100%;border-left:0;border-bottom:1px solid var(--bd);padding:8px;display:none}#layout.logged-in #sideNav{display:flex;flex-wrap:wrap;gap:4px}#sideNav .nav-title{width:100%;padding:4px 8px}#sideNav button{width:auto;flex:1 1 auto;text-align:center;padding:8px;font-size:13px}#layout.logged-in .w{padding:14px}}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
 h2{margin:0 0 12px;font-size:19px}h3{margin:0 0 8px;font-size:16px}
@@ -33,10 +33,10 @@ h2{margin:0 0 12px;font-size:19px}h3{margin:0 0 8px;font-size:16px}
 .kv b{font-size:17px;color:var(--tx)}
 .kv{position:relative}.kv-edit{border:0;background:transparent;cursor:pointer;font-size:15px;padding:3px 7px;border-radius:6px;line-height:1}.kv .kv-edit{position:absolute;top:6px;left:6px}.kv-edit:hover{background:var(--card)}
 .inline-edit{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.inline-edit input,.inline-edit select{margin-top:0;flex:1 1 100%}.inline-edit .btn{padding:6px 14px;font-size:14px}
-.ml-toggle{position:absolute;top:10px;right:10px;z-index:2;background:#fff;color:#10302b;border:1px solid #d9e4e0;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.25)}.ml-toggle:hover{background:#f2f6f4}
+.ml-toggle{position:absolute;top:10px;right:10px;z-index:2;background:#fff;color:#34302A;border:1px solid #EAE5DA;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.25)}.ml-toggle:hover{background:#F8F6F1}
 .gm-label{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff,0 0 4px #fff;white-space:nowrap;font-family:'Tajawal',Tahoma,Arial,sans-serif}
-.ml-pin{position:relative;width:20px;height:20px}.ml-name{position:absolute;top:24px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:800;color:#10302b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff,0 0 4px #fff;pointer-events:none}
-.lf-name{background:rgba(255,255,255,.85);border:0;box-shadow:none;font-weight:800;color:#10302b;font-family:inherit}
+.ml-pin{position:relative;width:20px;height:20px}.ml-name{position:absolute;top:24px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:800;color:#34302A;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff,0 0 4px #fff;pointer-events:none}
+.lf-name{background:rgba(255,255,255,.85);border:0;box-shadow:none;font-weight:800;color:#34302A;font-family:inherit}
 .ml-dot{width:20px;height:20px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.45);cursor:pointer}
 .maplibregl-popup-content{font-family:inherit;direction:rtl;text-align:right;padding:12px 14px;border-radius:10px}
 .school-link{color:var(--pr);cursor:pointer;text-decoration:underline}
@@ -77,8 +77,8 @@ tr.row td b{color:var(--pr);text-decoration:underline;text-decoration-color:tran
   .kv{border:1px solid #ddd;background:#f9f9f9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .bar .t{border:1px solid #999;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .bar .t i,.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .print-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0b4f4a;padding-bottom:8px;margin-bottom:16px}
-  .print-head h2{margin:0;font-size:18pt;color:#0b4f4a}
+  .print-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #34302A;padding-bottom:8px;margin-bottom:16px}
+  .print-head h2{margin:0;font-size:18pt;color:#34302A}
   .print-head small{color:#444;font-size:10pt}
   tr.row{cursor:default}
   .row-actions{display:flex;justify-content:space-between;align-items:center}
@@ -89,10 +89,53 @@ tr.row td b{color:var(--pr);text-decoration:underline;text-decoration-color:tran
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 [hidden]{display:none!important}.btn:disabled{opacity:.5;cursor:not-allowed}
-.stat-link{font:inherit;text-align:start;color:inherit;cursor:pointer;width:100%}.stat-link:hover,.stat-link:focus-visible{outline:2px solid #b91c1c}
-.loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:60px 14px}.spin{width:22px;height:22px;border:3px solid var(--bd);border-top-color:#0f766e;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.hero{display:flex;align-items:center;gap:22px;border-right:6px solid #0f766e}.hero.g{border-right-color:#15803d}.hero.y{border-right-color:#b45309}.hero.r{border-right-color:#b91c1c}.hero h2{margin:0 0 6px}.hero-score{text-align:center;min-width:90px}.hero-score b{display:block;font-size:52px;line-height:1.1}.empty{text-align:center;padding:60px 14px}
-form.locked input,form.locked select,form.locked .checks{opacity:.5;cursor:default}form.locked input:disabled,form.locked select:disabled{background:#f1f5f4}
+.stat-link{font:inherit;text-align:start;color:inherit;cursor:pointer;width:100%}.stat-link:hover,.stat-link:focus-visible{outline:2px solid #34302A}
+.loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:60px 14px}.spin{width:22px;height:22px;border:3px solid var(--bd);border-top-color:#34302A;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.hero{display:flex;align-items:center;gap:22px;border-right:6px solid #34302A}.hero.g{border-right-color:#15803d}.hero.y{border-right-color:#b45309}.hero.r{border-right-color:#b91c1c}.hero h2{margin:0 0 6px}.hero-score{text-align:center;min-width:90px}.hero-score b{display:block;font-size:52px;line-height:1.1}.empty{text-align:center;padding:60px 14px}
+form.locked input,form.locked select,form.locked .checks{opacity:.5;cursor:default}form.locked input:disabled,form.locked select:disabled{background:#EFE9DC}
+
+/* ستايل الأسود والكريمي والدهبي */
+@media screen{
+header{border-bottom:3px solid var(--gold)}
+#sideNav{background:var(--card)}
+.btn{background:var(--gold);color:#34302A}
+.tabs button.on{background:#34302A;color:var(--gold);border-color:var(--gold)}
+.login.card,.login.card:hover{border:1px solid var(--gold);box-shadow:0 0 18px rgba(52,48,42,.65),0 0 60px rgba(52,48,42,.4)}
+input:not([type=checkbox]):not([type=radio]),select,textarea{transition:box-shadow .2s,border-color .2s}
+input:not([type=checkbox]):not([type=radio]):not(:disabled):hover,input:not([type=checkbox]):not([type=radio]):focus,select:not(:disabled):hover,select:focus,textarea:hover,textarea:focus{border-color:var(--gold);box-shadow:0 4px 0 var(--gold)}
+input:focus,select:focus,textarea:focus{outline:2px solid #34302A;outline-offset:1px}
+.checks label:hover{box-shadow:0 2px 0 var(--gold)}
+.btn:not(:disabled):hover,.tabs button:hover,#sideNav button:hover{box-shadow:0 4px 0 var(--gold)}
+}
+@media screen{
+header{background:#34302A;border-bottom:0;padding:18px 32px}
+.card,.stat{border:0;border-top:3px solid var(--gold);border-radius:14px}
+.stat b{color:#34302A}
+.bar .t{background:var(--bg)}
+.btn{font-weight:800}
+.login.card,.login.card:hover{border:1px solid var(--gold);border-top:3px solid var(--gold)}
+}
+@media screen{.login.card,.login.card:hover{box-shadow:0 0 18px rgba(52,48,42,.4),0 0 50px rgba(52,48,42,.22)}}
+@media screen{
+.card,.stat{box-shadow:0 6px 24px rgba(52,48,42,.06)}
+.login.card,.login.card:hover{box-shadow:0 0 30px rgba(52,48,42,.28)}
+}
+@media screen{
+.login.card{max-width:480px;margin:70px auto;padding:36px}
+.login h2{font-size:26px;margin-bottom:20px}
+.login form{gap:18px}
+.login label{font-size:17px}
+.login input{padding:14px!important;font-size:18px!important}
+.login .btn{padding:15px;font-size:19px}
+}
+@media(max-width:520px){.login.card{margin:30px auto;padding:22px}}
+@media screen{
+.btn,.tabs button.on{background:#34302A;color:#fff}
+.btn.s{background:transparent;color:#34302A}
+header .btn.s{color:#fff}
+.tabs button.on{border-color:#34302A}
+#sideNav button:hover,#sideNav button.active{background:#34302A;color:#fff}
+}
 </style>
 </head>
 <body>
@@ -107,7 +150,11 @@ var DOM='@pulse-schools.com';
 // ===== مفتاح Google Maps (اختياري) =====
 // لو كتبت المفتاح هنا هتشتغل خرائط جوجل. لو سبته فاضي هتشتغل الخريطة الحديثة المجانية.
 var GMAPS_KEY='AIzaSyApA2QIAWpfw6C1PeflHbgmCuGNA0QfNRU';
-var sb=supabase.createClient(CFG.url,CFG.key);
+// أي طلب يتأخر أكتر من 15 ثانية يتلغي بدل ما الصفحة تفضل معلقة
+function fetchT(u,o){var c=new AbortController(),t=setTimeout(function(){c.abort()},15000);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(function(){clearTimeout(t)})}
+var sb=supabase.createClient(CFG.url,CFG.key,{global:{fetch:fetchT}});
+function later(id,fn){var el=document.getElementById(id);if(!el)return;var done=false,o=null;function go(){if(done||!el.isConnected)return;done=true;if(o)o.disconnect();fn()}
+  if(window.IntersectionObserver){o=new IntersectionObserver(function(e){if(e[0].isIntersecting)go()},{rootMargin:'200px'});o.observe(el)}setTimeout(go,2500)}
 var app=document.getElementById('app'),hd=document.getElementById('hd'),layout=document.getElementById('layout'),sideNav=document.getElementById('sideNav');
 var AX=[['infra','البنية التحتية',.25],['net','الإنترنت',.2],['teach','تدريب المعلمين',.25],['stud','وصول الطلاب للأجهزة',.15],['sup','الدعم الفني',.15]];
 var CH=['أعطال متكررة في الأجهزة','أجهزة قديمة','انقطاع الكهرباء','لا يوجد فني متخصص','ضعف الصيانة الدورية','مقاومة المعلمين للتقنية'];
@@ -172,20 +219,25 @@ function trendChart(reps){
   var poly=pts.map(function(x){return x.x+','+x.y}).join(' ');
   var grid=[0,25,50,75,100].map(function(v){
     var y=h-p-(v/100)*innerH;
-    return '<line x1="'+p+'" y1="'+y+'" x2="'+(w-p)+'" y2="'+y+'" stroke="#d9e4e0" stroke-dasharray="4 4"/>'+
+    return '<line x1="'+p+'" y1="'+y+'" x2="'+(w-p)+'" y2="'+y+'" stroke="#EAE5DA" stroke-dasharray="4 4"/>'+
       '<text x="'+(p-9)+'" y="'+(y+4)+'" font-size="11" text-anchor="end" fill="#5a6f6a">'+v+'</text>';
   }).join('');
   var dots=pts.map(function(x,i){
-    return '<circle cx="'+x.x+'" cy="'+x.y+'" r="5" fill="#0f766e"><title>'+esc(String(x.r.created_at||'').slice(0,10))+' · '+x.v+'/100</title></circle>'+
+    return '<circle cx="'+x.x+'" cy="'+x.y+'" r="5" fill="#34302A"><title>'+esc(String(x.r.created_at||'').slice(0,10))+' · '+x.v+'/100</title></circle>'+
       (arr.length<=8?'<text x="'+x.x+'" y="'+(h-12)+'" text-anchor="middle" font-size="10" fill="#5a6f6a">'+esc(String(x.r.created_at||'').slice(5,10))+'</text>':'');
   }).join('');
   return '<div class="trend-wrap"><svg class="trend-svg" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="تطور درجة الجاهزية عبر الزمن">'+grid+
-    '<polyline points="'+poly+'" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+dots+
-    '<text x="'+(w-p)+'" y="18" text-anchor="end" font-size="12" fill="#10302b">الدرجة من 100</text></svg></div>';
+    '<polyline points="'+poly+'" fill="none" stroke="#34302A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+dots+
+    '<text x="'+(w-p)+'" y="18" text-anchor="end" font-size="12" fill="#34302A">الدرجة من 100</text></svg></div>';
 }
 
 function excelDownload(rows,filename,sheetName){
-  if(typeof XLSX==='undefined'){alert('تعذر تحميل مكتبة Excel. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.');return;}
+  if(typeof XLSX==='undefined'){
+    var j=document.createElement('script');j.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    j.onload=function(){excelDownload(rows,filename,sheetName)};
+    j.onerror=function(){j.remove();alert('تعذر تحميل مكتبة Excel. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.')};
+    document.head.appendChild(j);return;
+  }
   var ws=XLSX.utils.json_to_sheet(rows);
   var wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,sheetName||'التقرير');
@@ -433,7 +485,7 @@ function gmOverview(el,located,onFail){
       var pos={lat:Number(d.lat),lng:Number(d.lng)};
       var m=new google.maps.Marker({map:map,position:pos,title:s.name,
         icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:c,fillOpacity:.95,strokeColor:'#fff',strokeWeight:3,labelOrigin:new google.maps.Point(0,-2.3)},
-        label:{text:String(s.name||''),className:'gm-label',fontWeight:'800',fontSize:'13px',color:'#10302b'}});
+        label:{text:String(s.name||''),className:'gm-label',fontWeight:'800',fontSize:'13px',color:'#34302A'}});
       var pop=document.createElement('div');pop.style.cssText='direction:rtl;text-align:right;font-family:inherit';
       pop.innerHTML='<b>'+esc(s.name)+'</b><br>الجاهزية: '+score+'/100<br>'+cls(score)[0]+'<br><a href="#" class="school-link" style="font-weight:700">فتح بيانات المدرسة</a>';
       pop.querySelector('a').onclick=function(ev){ev.preventDefault();openSchool(s.id,true)};
@@ -586,7 +638,8 @@ async function route(){
     app.innerHTML='<div class="loading" role="status"><span class="spin"></span>جارٍ التحميل...</div>';
     var both=await Promise.all([
       sb.from('admins').select('user_id').eq('user_id',me.id),
-      sb.from('schools').select('id,name,reports(id,data,score,created_at)').eq('user_id',me.id).maybeSingle()
+      sb.from('schools').select('id,name,reports(id,data,score,created_at)').eq('user_id',me.id).maybeSingle(),
+      sb.from('schools').select('id,name,created_at,reports(id,data,score,created_at)').order('created_at')
     ]);
     var a=both[0];
     if(a.error){setMsg('تعذر التحقق من صلاحيات الحساب: '+a.error.message,false)}
@@ -594,7 +647,7 @@ async function route(){
     hd.innerHTML='<span class="who">'+(isAdmin?'لوحة الإدارة':'حساب المدرسة')+'</span><button class="btn s" id="out">تسجيل الخروج</button>';
     document.getElementById('out').onclick=async function(){await sb.auth.signOut();sel=null;tab='ov';qSearch='';qFilter='all';route()};
     setupNavigation();
-    if(isAdmin)return adminView();
+    if(isAdmin){if(!both[2].error)schoolsCache=both[2].data;return adminView()}
     var s=both[1];
     if(s.error){app.innerHTML='<div class="card"><div class="msg">تعذر تحميل بيانات المدرسة: '+esc(s.error.message)+'</div></div>';return}
     mySchool=s.data;
@@ -602,7 +655,7 @@ async function route(){
     if(!mySchool){app.innerHTML='<div class="card">هذا الحساب غير مرتبط بمدرسة. تواصل مع الإدارة.</div>';return}
     schoolView()
   }catch(err){
-    app.innerHTML='<div class="card"><div class="msg">حدث خطأ في الاتصال بالخادم.</div></div>'
+    app.innerHTML='<div class="card"><div class="msg">حدث خطأ في الاتصال بالخادم.</div><button class="btn" type="button" onclick="route()">حاول مرة أخرى</button></div>'
   }
 }
 
@@ -612,9 +665,12 @@ function loginView(){
   setMsg('',false);
   document.getElementById('lf').onsubmit=async function(e){
     e.preventDefault();
+    var b=e.target.querySelector('button');
+    if(b.disabled)return;
+    b.disabled=true;b.textContent='جارٍ الدخول...';
     var u=document.getElementById('u').value.trim(),em=u.indexOf('@')>-1?u:u.toLowerCase()+DOM;
     var r=await sb.auth.signInWithPassword({email:em,password:document.getElementById('p').value});
-    if(r.error){setMsg('اسم المستخدم أو كلمة السر غير صحيحة.',false);return loginView()}
+    if(r.error){setMsg(r.error.status===400?'اسم المستخدم أو كلمة السر غير صحيحة.':'الاتصال بطيء أو مقطوع، حاول مرة أخرى.',false);return loginView()}
     setMsg('',false);
     route()
   }
@@ -744,7 +800,7 @@ detail(selectedSchool,selectedSchool.reports,true)+
 
   window.__renderAdminTable=renderTable;
   renderTable();
-  if((tab=='map'||tab=='ov')&&!sel)renderSchoolMap(S);
+  if((tab=='map'||tab=='ov')&&!sel)later('schoolMap',function(){renderSchoolMap(S)});
   setupNavigation();
   // كل كارت يعرض نتيجته في مربع منفصل تحت الأرقام، من غير ما يغير جدول كل المدارس
   var panel=document.getElementById('pulsePanel'),openCard='';
@@ -831,7 +887,7 @@ detail(selectedSchool,selectedSchool.reports,true)+
   // ===== الموقع: خريطة للعرض، وتتفتح للتعديل بالقلم =====
   var locOpts={map:'editPickMap',lat:'editLat',lng:'editLng',status:'editLocateStatus',locate:'editLocateBtn',search:'editPlaceSearch',searchBtn:'editPlaceSearchBtn'};
   var pickEl=document.getElementById('editPickMap');
-  if(pickEl)initLocationPicker(true,locOpts);
+  if(pickEl)later('editPickMap',function(){if(!pickEl._map&&!document.getElementById('locEditBtn').hidden)initLocationPicker(true,locOpts)});
   var locEdit=document.getElementById('locEditBtn');
   if(locEdit)locEdit.onclick=function(){
     document.getElementById('editTools').hidden=false;
@@ -940,7 +996,8 @@ detail(selectedSchool,selectedSchool.reports,true)+
   var af=document.getElementById('af');if(af)af.onsubmit=async function(e){
     e.preventDefault();
     var n=document.getElementById('sn').value.trim(),u=document.getElementById('su').value.trim().toLowerCase(),p=document.getElementById('sp').value;
-    var tmp=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    var ab=af.querySelector('button');if(ab.disabled)return;ab.disabled=true;ab.textContent='جارٍ الإنشاء...';
+    var tmp=supabase.createClient(CFG.url,CFG.key,{global:{fetch:fetchT},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     var s=await tmp.auth.signUp({email:u+DOM,password:p});
     if(s.error||!s.data||!s.data.user){setMsg('تعذر إنشاء الحساب: '+(s.error?s.error.message:'جرّب اسم مستخدم آخر'),false);return adminView()}
     var i=await sb.from('schools').insert({user_id:s.data.user.id,name:n});
