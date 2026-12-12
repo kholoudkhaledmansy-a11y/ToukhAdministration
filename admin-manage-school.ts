@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
     if (adminError) throw adminError;
     if (!admins?.length) return reply({ error: 'غير مسموح لهذا الحساب.' }, 403);
 
-    const { action, schoolId, name, lat, lng } = await req.json();
+    const { action, schoolId, name, lat, lng, fields, score } = await req.json();
     if (!schoolId) return reply({ error: 'معرّف المدرسة مطلوب.' }, 400);
 
     if (action === 'update_name') {
@@ -44,6 +44,43 @@ Deno.serve(async (req) => {
       if (!last) return reply({ error: 'المدرسة لم تسجل بيانات بعد.' }, 404);
       const { error: updateError } = await db.from('reports')
         .update({ data: { ...last.data, lat, lng } }).eq('id', last.id);
+      if (updateError) throw updateError;
+      return reply({ success: true });
+    }
+
+    if (action === 'update_data') {
+      // تعديل قيم آخر قياس للمدرسة (الأرقام والتحديات) مع تحديث الدرجة
+      if (!fields || typeof fields !== 'object') return reply({ error: 'لا توجد بيانات للتعديل.' }, 400);
+      const rules: Record<string, [number, number]> = {
+        stu: [1, 1000000], tea: [0, 1000000], dev: [0, 1000000],
+        tr: [0, 100], ac: [0, 100], net: [1, 5], sup: [1, 5],
+      };
+      const patch: Record<string, unknown> = {};
+      for (const [key, [min, max]] of Object.entries(rules)) {
+        if (key in fields) {
+          const v = fields[key];
+          if (!Number.isInteger(v) || v < min || v > max) return reply({ error: 'قيمة غير صحيحة: ' + key }, 400);
+          patch[key] = v;
+        }
+      }
+      if ('ch' in fields) {
+        const ch = fields.ch;
+        if (!Array.isArray(ch) || ch.length > 50 || !ch.every((i: unknown) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < 50)) {
+          return reply({ error: 'قائمة التحديات غير صحيحة.' }, 400);
+        }
+        patch.ch = [...new Set(ch)];
+      }
+      if (!Object.keys(patch).length) return reply({ error: 'لا توجد بيانات للتعديل.' }, 400);
+      if (score !== undefined && (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > 100)) {
+        return reply({ error: 'الدرجة غير صحيحة.' }, 400);
+      }
+      const { data: last, error } = await db.from('reports').select('id, data')
+        .eq('school_id', schoolId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      if (!last) return reply({ error: 'المدرسة لم تسجل بيانات بعد.' }, 404);
+      const update: Record<string, unknown> = { data: { ...last.data, ...patch } };
+      if (score !== undefined) update.score = Math.round(score);
+      const { error: updateError } = await db.from('reports').update(update).eq('id', last.id);
       if (updateError) throw updateError;
       return reply({ success: true });
     }
