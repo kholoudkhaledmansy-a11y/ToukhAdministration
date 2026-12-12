@@ -557,7 +557,7 @@ function daysSince(date){
   return Math.floor((Date.now()-new Date(date).getTime())/86400000);
 }
 
-function detail(s,reps,editable,noHeader){
+function detail(s,reps,editable,noHeader,histEditable){
   var ordered=sortReps(reps);
   var last=ordered[ordered.length-1];
   if(!last)return'<p class="muted">لم تسجل هذه المدرسة بياناتها بعد.</p>';
@@ -602,14 +602,126 @@ function detail(s,reps,editable,noHeader){
   '<div class="card"><h3>تقييم محاور الجاهزية الرقمية</h3>'+bars(sc(d))+'</div>'+
   '<div class="card" id="chCard"><div class="row-actions" style="margin-bottom:8px"><h3>التحديات المذكورة والإجراء المقترح</h3>'+pencil('id="chEditBtn"','تعديل التحديات')+'</div>'+
   (ex.length?'<ul>'+ex.map(function(t){return'<li>'+t+'</li>'}).join('')+'</ul>':'<p class="muted">لا توجد تحديات مسجلة في هذا القياس.</p>')+'</div>'+
-  '<div class="card"><h3>سجل القياسات التاريخي ('+ordered.length+')</h3>'+
-  '<div class="scroll"><table><thead><tr><th>التاريخ</th><th>الدرجة</th><th>التصنيف</th><th>الطلاب / الأجهزة</th></tr></thead><tbody>'+
+  '<div class="card" id="histCard"><div class="row-actions" style="margin-bottom:8px"><h3>سجل القياسات التاريخي ('+ordered.length+')</h3>'+
+  ((editable||histEditable)?'<div class="no-print" style="display:flex;gap:6px"><button type="button" class="btn s" id="histEditBtn">✏️ تعديل</button><button type="button" class="btn s" id="histDelBtn" style="color:#b42318">🗑️ حذف السجل كله</button></div>':'')+'</div>'+
+  '<div class="scroll"><table id="histTable"><thead><tr><th>التاريخ</th><th>الدرجة</th><th>التصنيف</th><th>الطلاب / الأجهزة</th></tr></thead><tbody>'+
   ordered.slice().reverse().map(function(r){
     var rc=cls(r.score),rd=r.data||{};
-    return'<tr><td>'+esc(String(r.created_at||'').slice(0,10))+'</td><td><b>'+esc(r.score)+'/100</b></td><td><span class="tag '+rc[1]+'">'+rc[0]+'</span></td><td>'+num(rd.stu,0)+' طالب / '+num(rd.dev,0)+' جهاز</td></tr>'
+    return'<tr data-rid="'+esc(r.id)+'"><td>'+esc(String(r.created_at||'').slice(0,10))+'</td><td><b>'+esc(r.score)+'/100</b></td><td><span class="tag '+rc[1]+'">'+rc[0]+'</span></td><td>'+num(rd.stu,0)+' طالب / '+num(rd.dev,0)+' جهاز</td></tr>'
   }).join('')+'</tbody></table></div></div>'
 }
 
+
+// ===== سجل القياسات (للأدمن ولحساب المدرسة): تعديل قياس / حذف قياس / حذف السجل كله =====
+
+// تطبيق التعديل محليًا فورًا (نفس منطق السيرفر) قبل ما يرد
+function applyLocal(school,b){
+  var reps=school.reports||(school.reports=[]);
+  var ord=sortReps(reps),lastR=ord[ord.length-1];
+  function find(id){return reps.filter(function(r){return String(r.id)===String(id)})[0]}
+  if(b.action==='update_name')school.name=b.name;
+  else if(b.action==='update_location'){if(lastR)lastR.data=Object.assign({},lastR.data,{lat:b.lat,lng:b.lng})}
+  else if(b.action==='update_data'){if(lastR){lastR.data=Object.assign({},lastR.data,b.fields);if(b.score!==undefined)lastR.score=Math.round(b.score)}}
+  else if(b.action==='update_report'){var r=find(b.reportId);if(r){r.data=Object.assign({},r.data,b.fields);r.score=tot(sc(r.data))}}
+  else if(b.action==='delete_report')school.reports=reps.filter(function(r){return String(r.id)!==String(b.reportId)});
+  else if(b.action==='delete_reports')school.reports=[];
+}
+var histOnFor=null;
+var HF=[['stu','الطلاب',[1,1000000]],['tea','المعلمون',[0,1000000]],['dev','الأجهزة',[0,1000000]],['tr','مدربون %',[0,100]],['ac','وصول %',[0,100]],['net','الإنترنت 1-5',[1,5]],['sup','الدعم 1-5',[1,5]]];
+function bindHistory(school,save){
+  var histEdit=document.getElementById('histEditBtn'),histDel=document.getElementById('histDelBtn');
+  if(!histEdit||!school)return;
+  histDel.onclick=function(){
+    if(!histDel.dataset.s){histDel.dataset.s=1;histDel.textContent='اضغط مرة أخرى لتأكيد حذف السجل كله';return}
+    save({action:'delete_reports',schoolId:String(school.id)},histDel,'تم حذف سجل القياسات.');
+  };
+  histEdit.onclick=function(){
+    var on=!histEdit.dataset.on;
+    histOnFor=on?String(school.id):null;
+    histEdit.dataset.on=on?'1':'';
+    histEdit.textContent=on?'إنهاء التعديل':'✏️ تعديل';
+    Array.prototype.forEach.call(document.querySelectorAll('#histTable tr[data-rid]'),function(tr){
+      var ex=tr.querySelector('.hist-pen');
+      if(on&&!ex){
+        var td=document.createElement('td');td.className='hist-pen no-print';td.style.whiteSpace='nowrap';
+        td.innerHTML='<button type="button" class="kv-edit" data-act="e" title="تعديل هذا القياس" aria-label="تعديل هذا القياس">✏️</button><button type="button" class="kv-edit" data-act="d" title="حذف هذا القياس" aria-label="حذف هذا القياس">🗑️</button>';
+        tr.appendChild(td);
+        td.querySelector('[data-act=e]').onclick=function(){openRowEdit(tr)};
+        var db=td.querySelector('[data-act=d]');
+        db.onclick=function(){
+          if(!db.dataset.s){db.dataset.s=1;db.textContent='تأكيد الحذف؟';db.style.color='#b42318';db.style.fontSize='12px';return}
+          save({action:'delete_report',schoolId:String(school.id),reportId:String(tr.dataset.rid)},db,'تم حذف القياس.');
+        };
+      }
+      if(!on){if(ex)ex.remove();var nx=tr.nextElementSibling;if(nx&&nx.classList.contains('hist-form'))nx.remove()}
+    });
+    var th=document.querySelector('#histTable thead tr'),hp=th.querySelector('.hist-pen');
+    if(on&&!hp){var h2=document.createElement('th');h2.className='hist-pen no-print';th.appendChild(h2)}
+    if(!on&&hp)hp.remove();
+  };
+  function openRowEdit(tr){
+    var nx=tr.nextElementSibling;
+    if(nx&&nx.classList.contains('hist-form')){nx.remove();return}
+    var rid=tr.dataset.rid;
+    var rep=(school.reports||[]).filter(function(r){return String(r.id)===String(rid)})[0];
+    if(!rep)return;
+    var rd=rep.data||{};
+    var row=document.createElement('tr');row.className='hist-form no-print';
+    row.innerHTML='<td colspan="5"><div class="inline-edit">'+HF.map(function(f){
+      return'<label style="flex:1 1 120px;font-size:13px">'+f[1]+'<input type="number" step="1" data-hf="'+f[0]+'" min="'+f[2][0]+'" max="'+f[2][1]+'" value="'+esc(rd[f[0]]==null?'':rd[f[0]])+'"></label>'
+    }).join('')+'<div style="flex:1 1 100%;display:flex;gap:6px"><button type="button" class="btn" data-hs>حفظ القياس</button><button type="button" class="btn s" data-hc>إلغاء</button></div></div></td>';
+    tr.parentNode.insertBefore(row,tr.nextSibling);
+    row.querySelector('[data-hc]').onclick=function(){row.remove()};
+    var hs=row.querySelector('[data-hs]');
+    hs.onclick=function(){
+      var fields={},bad=false;
+      HF.forEach(function(f){
+        var i=row.querySelector('[data-hf='+f[0]+']'),v=Number(i.value);
+        if(String(i.value).trim()===''||!Number.isFinite(v)||v<f[2][0]||v>f[2][1]){bad=true;return}
+        fields[f[0]]=Math.round(v);
+      });
+      if(bad){alert('تأكد من أن كل القيم أرقام ضمن الحدود المسموحة.');return}
+      save({action:'update_report',schoolId:String(school.id),reportId:String(rid),fields:fields},hs,'تم تعديل القياس.');
+    };
+  }
+  if(histOnFor===String(school.id))histEdit.onclick();
+}
+// حفظ من حساب المدرسة: ينادي الوظيفة ثم يعيد تحميل البيانات
+async function saveOwnHistory(body,button,okText){
+  applyLocal(mySchool,body);
+  schoolView();
+  var error='';
+  try{
+    var result=await sb.functions.invoke('admin-manage-school',{body:body});
+    if(result.error){
+      try{error=(await result.error.context.json()).error}catch(e){}
+      error=error||'تعذر الاتصال بوظيفة التعديل.';
+    }else if(!result.data||result.data.success!==true){
+      error=(result.data&&result.data.error)||'لم يتم حفظ التعديل.';
+    }
+  }catch(err){console.error(err);error='حدث خطأ أثناء الاتصال بالخادم.'}
+  if(error){alert(error);route()}
+}
+// تسجيل خروج: الأزرار تعرض «جارٍ تسجيل الخروج...» ثم تظهر شاشة الدخول
+var loggingOut=false;
+async function doLogout(){
+  if(loggingOut)return;
+  loggingOut=true;
+  var btns=Array.prototype.slice.call(document.querySelectorAll('#out,[data-nav="logout"]'));
+  btns.forEach(function(b){b.disabled=true;b.textContent='جارٍ تسجيل الخروج...'});
+  var p=Promise.resolve();
+  try{p=sb.auth.signOut().catch(function(e){console.error(e)})}catch(e){console.error(e)}
+  // ننتظر السيرفر بحد أقصى نصف ثانية تقريبًا حتى لا يتأخر الخروج
+  await Promise.race([p,new Promise(function(r){setTimeout(r,500)})]);
+  me=null;isAdmin=false;mySchool=null;schoolsCache=null;
+  sel=null;tab='ov';schoolTab='data';editingData=false;qSearch='';qFilter='all';histOnFor=null;
+  setMsg('',false);
+  hd.innerHTML='';sideNav.innerHTML='';
+  setupNavigation();
+  loginView();
+  window.scrollTo(0,0);
+  loggingOut=false;
+}
 var schoolTab='data',editingData=false;
 function setupNavigation(){
   if(!me){layout.classList.remove('logged-in');sideNav.innerHTML='';return;}
@@ -623,7 +735,7 @@ function setupNavigation(){
   }).join('')+'<button type="button" data-nav="logout">تسجيل الخروج</button>';
   Array.prototype.forEach.call(sideNav.querySelectorAll('[data-nav]'),function(b){b.onclick=function(){
     var v=b.dataset.nav;
-    if(v==='logout'){sb.auth.signOut().then(function(){sel=null;tab='ov';route()});return;}
+    if(v==='logout'){doLogout();return;}
     if(v==='add'||v==='ov'||v==='all'||(isAdmin&&(v==='map'||v==='alerts'))){tab=v;sel=null;qFilter='all';qSearch='';adminView();window.scrollTo(0,0);return;}
     if(v==='data'||v==='report'){schoolTab=v;editingData=false;setupNavigation();schoolView();window.scrollTo(0,0);}
   }});
@@ -645,7 +757,7 @@ async function route(){
     if(a.error){setMsg('تعذر التحقق من صلاحيات الحساب: '+a.error.message,false)}
     isAdmin=!!(a.data&&a.data.length);
     hd.innerHTML='<span class="who">'+(isAdmin?'لوحة الإدارة':'حساب المدرسة')+'</span><button class="btn s" id="out">تسجيل الخروج</button>';
-    document.getElementById('out').onclick=async function(){await sb.auth.signOut();sel=null;tab='ov';qSearch='';qFilter='all';route()};
+    document.getElementById('out').onclick=doLogout;
     setupNavigation();
     if(isAdmin){if(!both[2].error)schoolsCache=both[2].data;return adminView()}
     var s=both[1];
@@ -900,12 +1012,16 @@ detail(selectedSchool,selectedSchool.reports,true)+
   };
   var cancelLoc=document.getElementById('cancelLoc');
   if(cancelLoc)cancelLoc.onclick=function(){adminView()};
+  bindHistory(selectedSchool,function(body,btn,ok){return saveSchool(body,btn,ok)});
   var bk=document.getElementById('bk');if(bk)bk.onclick=function(){sel=null;adminView()};
   var dl=document.getElementById('dl');if(dl)dl.onclick=async function(){
     if(!dl.dataset.s){dl.dataset.s=1;dl.textContent='اضغط مرة أخرى للتأكيد';return}
-    var delRes=await sb.from('schools').delete().eq('id',sel);
-    if(delRes.error){setMsg('تعذر حذف المدرسة: '+delRes.error.message,false);return adminView()}
-    sel=null;schoolsCache=null;setMsg('تم حذف المدرسة من القائمة.',true);adminView()
+    var delId=sel;
+    sel=null;schoolsCache=(schoolsCache||[]).filter(function(x){return String(x.id)!==String(delId)});
+    setMsg('تم حذف المدرسة من القائمة.',true);adminView();
+    sb.from('schools').delete().eq('id',delId).then(function(res){
+      if(res.error){schoolsCache=null;setMsg('تعذر حذف المدرسة: '+res.error.message,false);adminView()}
+    });
   };
   Array.prototype.forEach.call(app.querySelectorAll('[data-edit]'),function(b){b.onclick=function(){
     var f=document.getElementById(b.dataset.edit);
@@ -923,12 +1039,16 @@ detail(selectedSchool,selectedSchool.reports,true)+
   }});
 
   async function saveSchool(body,button,okText){
-    var label=button.textContent;
-    button.disabled=true;
-    button.textContent='جارٍ الحفظ...';
+    // تحديث فوري على الشاشة، والحفظ في الخلفية. لو فشل نرجّع البيانات من السيرفر.
+    var sch=(schoolsCache||[]).filter(function(x){return String(x.id)===String(body.schoolId)})[0];
+    if(sch)applyLocal(sch,body);
+    setMsg(okText,true);
+    var keepScroll=/report/.test(body.action);
+    adminView();
+    if(!keepScroll)window.scrollTo(0,0);
+    var error='';
     try{
       var result=await sb.functions.invoke('admin-manage-school',{body:body});
-      var error='';
       if(result.error){
         console.error('admin-manage-school:',result.error);
         try{error=(await result.error.context.json()).error}catch(e){}
@@ -936,16 +1056,8 @@ detail(selectedSchool,selectedSchool.reports,true)+
       }else if(!result.data||result.data.success!==true){
         error=(result.data&&result.data.error)||'لم يتم حفظ التعديل.';
       }
-      if(error){alert(error);button.disabled=false;button.textContent=label;return}
-      setMsg(okText,true);
-      schoolsCache=null;
-      await adminView();
-      window.scrollTo(0,0);
-    }catch(err){
-      console.error(err);
-      alert('حدث خطأ أثناء الاتصال بالخادم.');
-      button.disabled=false;button.textContent=label;
-    }
+    }catch(err){console.error(err);error='حدث خطأ أثناء الاتصال بالخادم.'}
+    if(error){schoolsCache=null;setMsg(error,false);await adminView();alert(error)}
   }
 
   var nameForm=document.getElementById('schoolNameForm');
@@ -1030,7 +1142,7 @@ function schoolReport(reps){
   var ranked=AX.slice().sort(function(p,q){return a[p[0]]-a[q[0]]});
   function box(label,value){return '<div class="kv"><span>'+label+'</span><b>'+value+'</b></div>'}
   var hasLoc=d.lat!=null&&d.lat!==''&&d.lng!=null&&d.lng!=='';
-  var body=detail(mySchool,reps,false,true),topBar=window.__lastDetailHeader||'';
+  var body=detail(mySchool,reps,false,true,true),topBar=window.__lastDetailHeader||'';
   return head+topBar+'<div class="card hero '+c[1]+'"><div class="hero-score"><b>'+esc(last.score)+'</b><span>من 100</span></div><div><h2>'+esc(mySchool.name)+'</h2><p><span class="tag '+c[1]+'">'+c[0]+'</span></p></div></div>'+
     '<div class="card"><h3>ملخص التقرير</h3><div class="kv-grid">'+
     box('أقوى محور',ranked[ranked.length-1][1])+box('محور يحتاج تحسين',ranked[0][1])+box('عدد مرات التسجيل',reps.length)+
@@ -1107,7 +1219,7 @@ function schoolView(){
   function op(id,v){return'<select id="'+id+'">'+[1,2,3,4,5].map(function(i){return'<option value="'+i+'"'+(i==v?' selected':'')+'>'+i+'</option>'}).join('')+'</select>'}
   function nf(id,t,v,mx){return'<label>'+t+'<input type="number" id="'+id+'" min="0"'+(mx?' max="'+mx+'"':'')+' required value="'+esc(v)+'"></label>'}
   var locked=reps.length>0&&!editingData;
-  if(schoolTab==='report'){app.innerHTML=schoolReport(reps);loadBenchmark(reps);return;}
+  if(schoolTab==='report'){app.innerHTML=schoolReport(reps);loadBenchmark(reps);bindHistory(mySchool,saveOwnHistory);return;}
   app.innerHTML='<h2 class="no-print">'+esc(mySchool.name)+'</h2>'+(msg?'<div class="msg '+(msgOk?'ok':'')+'">'+esc(msg)+'</div>':'')+
   '<div class="card no-print"><h3>'+(locked?'بيانات المدرسة':reps.length?'تعديل بيانات المدرسة':'سجّل بيانات مدرستك')+'</h3><form id="sf"'+(locked?' class="locked"':'')+'>'+
   nf('stu','عدد الطلاب',l.stu)+nf('tea','عدد المعلمين',l.tea)+nf('dev','عدد الأجهزة الصالحة',l.dev)+nf('tr','نسبة المعلمين المدربين رقميًا (%)',l.tr,100)+
@@ -1157,12 +1269,12 @@ function schoolView(){
     var saveBtn=document.getElementById('saveData');
     saving=true;saveBtn.disabled=true;saveBtn.textContent='جارٍ الحفظ...';
     var r;
-    try{r=await sb.from('reports').insert({school_id:mySchool.id,data:o,score:tot(sc(o))})}
+    try{r=await sb.from('reports').insert({school_id:mySchool.id,data:o,score:tot(sc(o))}).select('id,data,score,created_at').single()}
     catch(err){r={error:err}}
     if(r.error){alert('تعذر الحفظ: '+r.error.message);saving=false;saveBtn.disabled=false;saveBtn.textContent='حفظ البيانات';return}
     editingData=false;
     setMsg('تم حفظ البيانات.',true);
-    route()
+    if(r.data&&r.data.id){mySchool.reports=(mySchool.reports||[]).concat([r.data]);schoolView()}else route()
   }
 }
 
