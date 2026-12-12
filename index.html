@@ -837,6 +837,17 @@ detail(selectedSchool,selectedSchool.reports,true)+
 '</div>'+
 
 '<div class="card no-print">'+
+'<h3>تغيير اسم المستخدم لحساب المدرسة</h3>'+
+'<form id="unf" style="grid-template-columns:1fr">'+
+'<label>اسم المستخدم الجديد<small>حروف إنجليزية وأرقام فقط</small>'+
+'<input type="text" id="newSchoolUsername" pattern="[A-Za-z0-9_]{3,40}" required autocomplete="off" autocapitalize="none">'+
+'</label>'+
+'<div><button class="btn" type="submit" id="unbtn">تغيير اسم المستخدم</button></div>'+
+'</form>'+
+'<p class="muted">المدرسة هتدخل باسم المستخدم الجديد، وكلمة السر زي ما هي.</p>'+
+'</div>'+
+
+'<div class="card no-print">'+
 '<h3>تغيير كلمة سر حساب المدرسة</h3>'+
 '<form id="pwf" style="grid-template-columns:1fr">'+
 '<label>كلمة السر الجديدة<small>6 أحرف على الأقل</small>'+
@@ -1065,6 +1076,7 @@ detail(selectedSchool,selectedSchool.reports,true)+
     e.preventDefault();
     var name=document.getElementById('editSchoolName').value.trim();
     if(!name){alert('اكتب اسم المدرسة.');return}
+    if(name===String(selectedSchool.name||'').trim()){alert('ده نفس اسم المدرسة الحالي، اكتب اسمًا مختلفًا.');return}
     saveSchool({action:'update_name',schoolId:String(sel),name:name},document.getElementById('saveSchoolName'),'تم تعديل اسم المدرسة.');
   };
 
@@ -1075,35 +1087,49 @@ detail(selectedSchool,selectedSchool.reports,true)+
     saveSchool({action:'update_location',schoolId:String(sel),lat:lat,lng:lng},document.getElementById('saveSchoolLocation'),'تم تعديل موقع المدرسة.');
   };
 
+  var unf=document.getElementById('unf');
+  if(unf)unf.onsubmit=async function(e){
+    e.preventDefault();
+    var un=document.getElementById('newSchoolUsername').value.trim().toLowerCase();
+    var ub=document.getElementById('unbtn');
+    if(!/^[a-z0-9_]{3,40}$/.test(un)){alert('اسم المستخدم لازم يكون حروف إنجليزية وأرقام (من 3 إلى 40).');return}
+    ub.disabled=true;ub.textContent='جارٍ تغيير اسم المستخدم...';
+    var error='';
+    try{
+      var result=await sb.functions.invoke('admin-change-school-username',{body:{schoolId:String(sel),newUsername:un}});
+      if(result.error){
+        console.error('Username function error:',result.error);
+        try{error=(await result.error.context.json()).error}catch(x){}
+        error=error||'تعذر تغيير اسم المستخدم. تأكد من نشر الوظيفة وصلاحيات الأدمن.';
+      }else if(!result.data||result.data.success!==true){
+        error=(result.data&&result.data.error)||'لم يتم تغيير اسم المستخدم.';
+      }
+    }catch(err){console.error(err);error='حدث خطأ أثناء الاتصال بالخادم.'}
+    if(error){ub.disabled=false;ub.textContent='تغيير اسم المستخدم';alert(error);return}
+    setMsg('تم تغيير اسم المستخدم بنجاح إلى: '+un,true);
+    adminView();window.scrollTo(0,0);
+  };
   var pwf=document.getElementById('pwf');
   if(pwf)pwf.onsubmit=async function(e){
     e.preventDefault();
-    var passwordInput=document.getElementById('newSchoolPassword');
     var pwbtn=document.getElementById('pwbtn');
-    var newPassword=passwordInput.value;
-    if(newPassword.length<6){setMsg('كلمة السر يجب ألا تقل عن 6 أحرف.',false);return adminView()}
-    pwbtn.disabled=true;
-    pwbtn.textContent='جارٍ تغيير كلمة السر...';
+    var newPassword=document.getElementById('newSchoolPassword').value;
+    if(newPassword.length<6){alert('كلمة السر يجب ألا تقل عن 6 أحرف.');return}
+    pwbtn.disabled=true;pwbtn.textContent='جارٍ تغيير كلمة السر...';
+    var error='';
     try{
-      var result=await sb.functions.invoke('admin-change-school-password',{
-        body:{schoolId:String(sel),newPassword:newPassword}
-      });
+      var result=await sb.functions.invoke('admin-change-school-password',{body:{schoolId:String(sel),newPassword:newPassword}});
       if(result.error){
         console.error('Password function error:',result.error);
-        setMsg('تعذر تغيير كلمة السر. تأكد من صلاحيات الأدمن وإعدادات الوظيفة.',false);
-        return adminView()
+        try{error=(await result.error.context.json()).error}catch(x){}
+        error=error||'تعذر تغيير كلمة السر. تأكد من صلاحيات الأدمن وإعدادات الوظيفة.';
+      }else if(!result.data||result.data.success!==true){
+        error=(result.data&&result.data.error)||'لم يتم تغيير كلمة السر.';
       }
-      if(!result.data||result.data.success!==true){
-        setMsg(result.data&&result.data.error?result.data.error:'لم يتم تغيير كلمة السر.',false);
-        return adminView()
-      }
-      setMsg('تم تغيير كلمة سر المدرسة بنجاح.',true);
-      adminView()
-    }catch(err){
-      console.error('Password update error:',err);
-      setMsg('حدث خطأ أثناء الاتصال بخدمة تغيير كلمة السر.',false);
-      adminView()
-    }
+    }catch(err){console.error(err);error='حدث خطأ أثناء الاتصال بخدمة تغيير كلمة السر.'}
+    if(error){pwbtn.disabled=false;pwbtn.textContent='تغيير كلمة السر';alert(error);return}
+    setMsg('تم تغيير كلمة سر المدرسة بنجاح.',true);
+    adminView();window.scrollTo(0,0);
   };
   var af=document.getElementById('af');if(af)af.onsubmit=async function(e){
     e.preventDefault();
